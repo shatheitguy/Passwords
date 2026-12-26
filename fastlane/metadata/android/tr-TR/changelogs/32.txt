@@ -1,0 +1,5 @@
+- Klasör dizini artık şifre ayrıntılarında görüntülenecek
+- Android U ve üzerinde öngörülebilir geri hareket desteği eklendi
+- Notlardaki metni seçilebilir yap
+- Kullanım iyileştirmeleri
+- Kütüphane güncellemeleri ve hata düzeltmeleri

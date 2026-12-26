@@ -1,0 +1,2 @@
+- Bazı aygıtlardaki bağlantı sorunları çözüldü
+- Self-signed sertifikalı sunuculara bağlanma sorunu çözüldü

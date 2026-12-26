@@ -1,0 +1,1 @@
+Application sécurisée de visualisation des mots de passe pour l'application Nextcloud Passwords

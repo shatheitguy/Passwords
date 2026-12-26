@@ -1,0 +1,3 @@
+- Meilleure prise en charge hors ligne
+- Améliorations visuelles
+- Améliorations internes

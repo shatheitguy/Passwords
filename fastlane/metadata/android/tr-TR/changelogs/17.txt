@@ -1,0 +1,3 @@
+- Daha iyi çevrim dışı desteği
+- Görünüm ayarlamaları
+- Dahili iyileştirmeler

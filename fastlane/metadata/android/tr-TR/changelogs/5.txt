@@ -1,0 +1,4 @@
+- Otomatik doldurma hizmeti iyileştirildi
+- URL araması iyileştirildi
+- Self-signed sertifikalı sunuculara bağlanmaya izin ver
+- Küçük hata düzeltmeleri

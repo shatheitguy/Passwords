@@ -1,0 +1,4 @@
+- Herstel pin lay-out op niet-verticale oriëntaties
+- Fout herstellen bij het typen van enkele tekens op de zoekbalk
+- Onthoud laatst gebruikte wachtwoord generatieopties
+- Uitzetten van "inline autofill" toestaan

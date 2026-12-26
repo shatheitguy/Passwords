@@ -1,0 +1,3 @@
+- Implementierung von 2FA OTP-Codes mit QR Scannen
+- Interne Verbesserungen und Bibliotheksupdates
+- Übersetzungen aktualisiert

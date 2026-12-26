@@ -1,0 +1,10 @@
+Ta aplikacja łączy się z serwerem Nextcloud z zainstalowaną aplikacją Hasła i umożliwia przeglądanie oraz edytowanie jej treści na wygodnym UI. Działa również jako usługa autouzupełniania, ułatwiając logowanie na urządzeniach z systemem Android.
+
+Funkcje:
+- Wyświetlanie haseł użytkownika i folderów na interfejsie graficznym Material Design
+- Edycja i tworzenie haseł, w tym pól niestandardowych
+- Edycja i tworzenie folderów
+- Wyświetlanie ikony witryny, z pamięcią podręczną, aby zminimalizować użycie danych (opcjonalnie)
+- Ekran blokady aplikacji z kodem dostępu i uwierzytelnianiem biometrycznym
+- Usługa autouzupełniania (Android 8.0 lub nowszy)
+- Prywatność: Jedynym serwerem, z którym korzysta ta aplikacja, jest Twój własny serwer Nextcloud

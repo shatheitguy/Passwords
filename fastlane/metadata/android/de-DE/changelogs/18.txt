@@ -1,0 +1,2 @@
+- Behebung von Verbindungsproblemen auf einigen Geräten
+- Behebung von Verbindungen zu Instanzen mit selbstsignierten Zertifikaten

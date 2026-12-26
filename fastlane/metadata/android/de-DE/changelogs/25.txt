@@ -1,0 +1,8 @@
+- Weitere Ziffern zur App-Sperre hinzufügen
+- Sperre App bei Gerätesperrung
+- Optionen zur Passwort-Generierung hinzufügen
+- Optionen zur Anpassung hinzufügen
+- Weitere Informationen auf dem Info-Bildschirm hinzufügen
+- Das Laden des Symbols auf selbst-gehosteten Instanzen behoben
+- Einige nicht erkannte AutoAusfüllen-Felder behoben
+- Visuelle Verbesserungen und Fehlerkorrekturen

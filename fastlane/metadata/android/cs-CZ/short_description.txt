@@ -1,0 +1,1 @@
+Bezpečná aplikace pro prohlížení hesel pro Nextcloud Passwords aplikaci

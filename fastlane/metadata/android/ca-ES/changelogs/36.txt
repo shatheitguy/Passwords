@@ -1,0 +1,4 @@
+- Confiar en les Autoritats de certificació de l'usuari (gràcies a @SaeedDev94)
+- Demanar confirmació abans de descartar modificacions
+- Actualitzades les dependències
+- Millores internes i correcció d'errors

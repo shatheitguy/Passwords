@@ -1,0 +1,8 @@
+- Ajouter des chiffres au verrouillage de l'application
+- Verrouiller l'application lors du verrouillage de l'appareil
+- Ajouter des options de génération de mot de passe
+- Ajouter des options de personnalisation de l'apparence
+- Ajout de plus d'informations sur l'écran "à propos"
+- Correction du chargement des icônes sur les instances auto-hébergées
+- Correction de certains champs de remplissage automatique non détectés
+- Améliorations visuelles et corrections de bugs

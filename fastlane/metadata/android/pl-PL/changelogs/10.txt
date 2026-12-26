@@ -1,0 +1,4 @@
+- Dodano wsparcie dla autouzupełniania w linii
+- Poprawa wykrywania pól autouzupełniania
+- Zawsze przejdź do widoku hasła przy żądaniach autouzupełniania
+- Poprawki błędów i wewnętrzne ulepszenia

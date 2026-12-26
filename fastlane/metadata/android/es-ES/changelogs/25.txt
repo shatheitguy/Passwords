@@ -1,0 +1,8 @@
+- Añadido soporte para más dígitos en el bloqueo de la aplicación
+- Se bloqueará la aplicación cuando se bloquee el dispositivo
+- Añadidas opciones de generación de contraseñas
+- Añadidas opciones de personalización de apariencia
+- Se muestra más información en la sección de información
+- Solucionados problemas en la carga de imágenes en instancias autofirmadas
+- Mejorada la detección de campos de autocompletado
+- Mejoras visuales y corrección de errores

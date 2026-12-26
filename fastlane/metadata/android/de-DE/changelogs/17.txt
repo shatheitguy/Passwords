@@ -1,0 +1,3 @@
+- Bessere Offline-Unterstützung
+- Visuelle Optimierungen
+- Interne Verbesserungen

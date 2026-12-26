@@ -1,0 +1,4 @@
+- Přidána podpora pro inline automatické vyplňování
+- Zlepšení detekce pole automatického vyplňování
+- Vždy přejít na zobrazení hesel při automatickém vyplňování
+- Opravy chyb a interní vylepšení

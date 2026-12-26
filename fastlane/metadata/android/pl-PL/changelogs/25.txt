@@ -1,0 +1,8 @@
+- Dodaj więcej cyfr do blokady aplikacji
+- Zablokuj aplikację na blokadzie urządzenia
+- Dodaj opcje generowania hasła
+- Dodaj opcje dostosowywania wyglądu
+- Dodaj więcej informacji na temat ekranu
+- Napraw ładowanie ikon na instancjach hostowanych przez siebie
+- Napraw niektóre pola autouzupełniania, które nie są wykrywane
+- Wizualne ulepszenia i poprawki błędów

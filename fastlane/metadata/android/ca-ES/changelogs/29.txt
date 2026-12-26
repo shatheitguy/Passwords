@@ -1,0 +1,2 @@
+- Millores internes
+- Afegides traduccions al rus i al xinès tradicional

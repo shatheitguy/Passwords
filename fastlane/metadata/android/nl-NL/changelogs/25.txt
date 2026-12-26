@@ -1,0 +1,8 @@
+- Meer cijfers toevoegen aan app-vergrendeling
+- Vergrendel app bij apparaat vergrendeling
+- Voeg wachtwoordgeneratie opties toe
+-Voeg uiterlijke aanpassingsopties toe
+- Meer informatie toevoegen op het "about" scherm
+Herstel het laden van pictogrammen op zelf gehoste servers
+Herstel sommige "autofill" velden die niet gedetecteerd worden
+Visuele verbeteringen en "Bug Fixes"

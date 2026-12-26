@@ -1,0 +1,4 @@
+- Unterstützung für Inline-AutoAusfüllen hinzugefügt
+- Verbesserungen der AutoAusfüllen-Felderkennung
+- Gehe immer zur Passwortansicht bei AutoAusfüllen-Anfragen
+- Fehlerbehebungen und interne Verbesserungen

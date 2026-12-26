@@ -1,0 +1,10 @@
+Deze app verbindt met een Nextcloud server met Passwords App geïnstalleerd en laat het zien en bewerken ervan toe op een gebruikersvriendelijke UI. Het fungeert ook als een "AutoFill-service," waardoor het inloggen op Android-apparaten makkelijker wordt.
+
+Kenmerken:
+- Laat gebruikerswachtwoorden en mappen zien op een interface voor Material Design
+- Bewerk en creëer wachtwoorden, inclusief aangepaste velden
+- Bewerk en maak mappen
+- Toon sitepictogrammen, met cache om het gegevensgebruik te minimaliseren (optioneel)
+- App vergrendelscherm met zowel toegangscode als biometrische authenticatie
+- "Autofill service" (Android 8.0 of hoger)
+- Privacy vriendelijk: de enige server die met deze app verbindt, is uw eigen Nextcloud Server

@@ -1,0 +1,2 @@
+Herstel verbindingsproblemen op sommige apparaten
+- Herstel verbinding naar servers met "self-signed" certificaten

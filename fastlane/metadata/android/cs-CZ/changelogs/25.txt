@@ -1,0 +1,8 @@
+- Přidání více číslic do zámku aplikace
+- Zamknout aplikaci při uzamčení zařízení
+- Přidání možnosti generování hesla
+- Přidání možností přizpůsobení vzhledu
+- Přidání dalšícj informací do "O aplikaci" menu
+- Opravit načítání ikon na self-hosted instancích
+- Oprava některých polí automatického vyplňování, které nebyly rozpoznány
+- Vizuální vylepšení a opravy chyb

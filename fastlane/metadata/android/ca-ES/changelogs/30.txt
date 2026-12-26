@@ -1,0 +1,5 @@
+- Permet cercar per usuari
+- Permet crear contrasenyes durant l'autocompletat
+- Afegides les traduccions per txec, rus i xinès tradicional
+- Retocs visuals
+- Millores internes i correcció d'errors

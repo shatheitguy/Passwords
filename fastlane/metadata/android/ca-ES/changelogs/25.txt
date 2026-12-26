@@ -1,0 +1,8 @@
+- Afegit suport per més nombres al bloqueig de l'aplicació
+- Es bloquejarà l'aplicació quan es bloquegi el dispositiu
+- Afegides opcions de generació de contrasenyes
+- Afegides opcions de personalització de l'aparença
+- Es mostra més informació a la secció d'informació
+- Solucionats problemes de càrrega d'imatges en instàncies autosignades
+- Millorada la detecció de camps d'autocompletat
+- Millores visuals i correcció d'errors

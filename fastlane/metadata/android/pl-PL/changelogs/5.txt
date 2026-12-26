@@ -1,0 +1,4 @@
+- Popraw usługę auto uzupełniania
+- Popraw wyszukiwanie URL
+- Zezwalaj na łączenie się z serwerami z certyfikatem podpisanym przez siebie
+- Drobne poprawki błędów

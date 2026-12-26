@@ -1,0 +1,2 @@
+- Résolution des problèmes de connectivité sur certains appareils
+- Correction de la connexion aux instances avec des certificats auto-signés

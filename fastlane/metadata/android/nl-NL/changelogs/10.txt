@@ -1,0 +1,4 @@
+- Toegevoegde ondersteuning voor "Inline autofill"
+- "Autofill" veld detectie verbeteringen
+- Always go to passwords view on autofill requests
+"Bug Fixes"en interne verbeteringen

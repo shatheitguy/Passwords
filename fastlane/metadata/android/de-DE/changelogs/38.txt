@@ -1,0 +1,3 @@
+- Fehlerbehebung beim Starten der App in einigen Fällen
+- Option zum Sortieren nach Namen oder Datum hinzugefügt
+- Updates für Abhängigkeiten und interne Verbesserungen

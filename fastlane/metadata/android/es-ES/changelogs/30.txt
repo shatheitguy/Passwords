@@ -1,0 +1,5 @@
+- Permitir buscar por nombre de usuario
+- Permitir añadir contraseñas durante el autocompletado
+- Añadidas traducciones para checo, ruso y chino tradicional
+- Ajustes visuales
+- Mejoras internas y corrección de errores

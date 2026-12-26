@@ -1,0 +1,10 @@
+Cette application se connecte à un serveur Nextcloud sur lequel l'application Passwords est install et permet de visualiser et d'éditer son contenu au moyen d'une interface conviviale. Elle sert également de service AutoFill, ce qui facilite la connexion sur les appareils Android.
+
+Fonctionnalités :
+- Afficher les mots de passe et les dossiers des utilisateurs dans une interface utilisateur Material Design
+- Modifier et créer des mots de passe, y compris des champs personnalisés
+- Modifier et créer des dossiers
+- Affichage des icônes de sites, avec cache pour minimiser l'utilisation des données (optionnel)
+- Écran de verrouillage de l'application avec authentification par code et biométrie
+- Service de remplissage automatique (Android 8.0 ou supérieur)
+- Respect de la vie privée : le seul serveur auquel cette application se connecte est votre propre serveur Nextcloud

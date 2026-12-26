@@ -1,0 +1,3 @@
+- Lepší offline podpora
+- Vizuální vylepšení
+- Interní vylepšení

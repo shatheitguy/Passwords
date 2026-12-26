@@ -1,0 +1,3 @@
+- Betere "offline" ondersteuning
+- Visuele verbeteringen
+- Interne verbeteringen

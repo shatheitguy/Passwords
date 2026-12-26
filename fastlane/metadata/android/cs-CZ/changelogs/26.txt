@@ -1,0 +1,4 @@
+- Opravit rozložení propnutých položek při nevertikálních orientacích
+- Oprava chyb při psaní některých znaků na vyhledávací liště
+- Zapamatovat si naposledy použité možnosti generování hesla
+- Povolit vypnutí automatického vyplňování inline

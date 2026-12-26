@@ -1,0 +1,4 @@
+- Zlepšení služby automatického vyplňování
+- Zlepšení hledání URL
+- Povolení připojení k serverům s self-signed certifikátem
+- Drobné opravy chyb

@@ -1,0 +1,2 @@
+- Napraw problemy z połączeniem na niektórych urządzeniach
+- Napraw połączenie z instancjami z certyfikatami podpisanymi przez siebie

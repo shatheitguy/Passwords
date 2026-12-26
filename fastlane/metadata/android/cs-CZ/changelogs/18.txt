@@ -1,0 +1,2 @@
+- Oprava problémů s připojením na některých zařízeních
+- Oprava připojení k serverům s self-signed certifikátem

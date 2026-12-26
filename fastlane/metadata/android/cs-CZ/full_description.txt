@@ -1,0 +1,10 @@
+Tato aplikace se připojuje k Nextcloud serveru s nainstalovanou aplikací Passwords App a umožňuje zobrazení a úpravu jejího obsahu na uživatelsky přívětivém UI. Také funguje jako služba automatického vyplňování, usnadňující přihlášení na Android zařízeních.
+
+Výhody:
+- Zobrazí uživatelská hesla a složky v Material Design rozhraní
+- Upravit a vytvořit hesla, včetně vlastních polí
+- Upravit a vytvořit složky
+- Zobrazit ikony stránek s mezipamětí pro minimalizaci využití dat (volitelné)
+- Zamykací obrazovka aplikace s heslem i biometrickým ověřením
+- Služba automatického vyplňování (Android 8.0 nebo vyšší)
+- Přívětivé k ochraně osobních údajů: Jediný server, na který je aplikace připojena, je váš vlastní Nextcloud server

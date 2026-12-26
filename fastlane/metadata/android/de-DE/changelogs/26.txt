@@ -1,0 +1,4 @@
+- Pin-Layout bei nicht-vertikalen Orientierungen behoben
+- Fehlerbehebung beim Tippen einiger Zeichen in der Suchleiste
+- Zuletzt verwendete Passwort-Erstellungsoptionen merken
+- Aktivieren von Inline-AutoAusfüllen erlauben

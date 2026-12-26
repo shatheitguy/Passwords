@@ -1,0 +1,1 @@
+- Wechsel von quickie zu ZXing-C++

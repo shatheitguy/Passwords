@@ -1,0 +1,4 @@
+- Improve autofill service
+- Verbeter URL zoeken
+- Verbinden met servers die "self-signed" certificaten hebben toestaan
+- Kleine bug fixes

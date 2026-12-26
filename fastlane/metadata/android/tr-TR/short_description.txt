@@ -1,0 +1,1 @@
+Nextcloud Passwords uygulamasındaki şifreleri görüntülemek için güvenli bir uygulama
