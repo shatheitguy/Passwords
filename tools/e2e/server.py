@@ -45,6 +45,9 @@ stores = {"password": passwords, "folder": folders, "tag": tags}
 ENCRYPTED = {"password": ["url", "label", "password", "username", "notes", "customFields"], "folder": ["label"], "tag": ["label", "color"]}
 MASTER, KEY_ID, key = b"correct horse battery", str(uuid.uuid4()), os.urandom(32)
 CSE = "--encrypted" in sys.argv
+# What the server takes from a new or changed entry. It ignores the rest, like dates and an empty id.
+ACCEPTED = {"password": ["password", "username", "cseKey", "cseType", "hash", "label", "url", "notes", "customFields", "folder", "edited", "hidden", "favorite", "tags"],
+            "folder": ["label", "parent", "cseKey", "cseType", "edited", "hidden", "favorite"], "tag": ["label", "color", "cseKey", "cseType", "edited", "hidden", "favorite"]}
 if CSE:
     from nacl import pwhash, secret
     def derive(password, salt):
@@ -105,14 +108,18 @@ class H(BaseHTTPRequestHandler):
         if "tags" in body:
             if not body["tags"]: del body["tags"]
             else: body["tags"] = [t for t in body["tags"] if t in tags]
+        def change(o):
+            o.update({k: v for k, v in body.items() if v is not None and k in ACCEPTED[kind]}); o["edited"] = int(o["edited"]) or int(time.time())
         if action == "list": return self.reply([show(o) for o in store.values() if not o["trashed"]])
         if action == "find":
             wanted = body.get("criteria") or {}
             return self.reply([show(o) for o in store.values() if all(o.get(k) == v for k, v in wanted.items())])
         if action == "create":
-            o = new(kind); o.update({k: v for k, v in body.items() if v is not None}); store[o["id"]] = o
+            o = new(kind, created=int(time.time()), updated=int(time.time())); change(o); store[o["id"]] = o
         elif action == "update":
-            o = store[body["id"]]; o.update({k: v for k, v in body.items() if v is not None}); o["updated"] = int(time.time()); o["revision"] = str(uuid.uuid4())
+            o = store[body["id"]]
+            if body.get("revision") not in (None, o["revision"]): return self.reply({"message": "Outdated revision id"}, 409)
+            change(o); o["updated"] = int(time.time()); o["revision"] = str(uuid.uuid4())
         elif action == "delete":
             o = store[body["id"]]
             if o["trashed"]: store.pop(o["id"])

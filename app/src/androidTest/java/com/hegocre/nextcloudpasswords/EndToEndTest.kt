@@ -44,6 +44,8 @@ class EndToEndTest {
     private fun find(selector: BySelector, timeout: Long = 90_000): UiObject2 =
         device.wait(Until.findObject(selector), timeout) ?: run {
             shot("failure")
+            // Also tells what was on the screen when pictures are blocked, as in the release
+            device.dumpWindowHierarchy(File(context.getExternalFilesDir(null), "failure.xml"))
             throw AssertionError("Not shown: $selector")
         }
     private fun text(text: String) = find(By.text(text))
