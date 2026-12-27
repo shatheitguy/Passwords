@@ -1,5 +1,7 @@
 package com.hegocre.nextcloudpasswords.ui.components
 
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isHeading
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.lazy.LazyColumn
@@ -21,13 +23,12 @@ import androidx.compose.ui.test.swipeUp
 import androidx.compose.ui.unit.dp
 import androidx.test.platform.app.InstrumentationRegistry
 import com.hegocre.nextcloudpasswords.R
-import com.hegocre.nextcloudpasswords.api.Server
 import com.hegocre.nextcloudpasswords.ui.theme.NextcloudPasswordsTheme
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
 
-class NCPSearchTopBarTest {
+class NCPTopBarTest {
     @get:Rule
     val composeTestRule = createComposeRule()
 
@@ -64,36 +65,34 @@ class NCPSearchTopBarTest {
     }
 
     @Test
-    fun searchFieldHidesOnScrollDownAndReturnsOnScrollUp() {
+    fun largeTitleShrinksOnScrollDownAndReturnsOnScrollUp() {
         composeTestRule.setContent {
             NextcloudPasswordsTheme {
                 val scrollBehavior = TopAppBarDefaults.enterAlwaysScrollBehavior(rememberTopAppBarState())
                 Column(modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection)) {
-                    NCPSearchTopBar(
-                        username = "",
-                        serverAddress = "",
-                        getAvatarServiceRequest = { return@NCPSearchTopBar Pair("", Server("", "", "")) },
-                        searchPlaceholder = SEARCH_PLACEHOLDER,
-                        scrollBehavior = scrollBehavior
-                    )
+                    NCPTopBar(title = TITLE, scrollBehavior = scrollBehavior)
                     LazyColumn(modifier = Modifier.testTag(LIST_TAG)) {
                         items((1..100).toList()) { Text(text = "Row $it", modifier = Modifier.height(48.dp)) }
                     }
                 }
             }
         }
+        val largeTitle = composeTestRule.onNode(hasText(TITLE) and isHeading())
+        largeTitle.assertIsDisplayed()
 
         composeTestRule.onNodeWithTag(LIST_TAG).performTouchInput { swipeUp() }
-        composeTestRule.onNodeWithText(SEARCH_PLACEHOLDER).assertIsNotDisplayed()
+        largeTitle.assertIsNotDisplayed()
+        composeTestRule.onNode(hasText(TITLE) and !isHeading()).assertIsDisplayed()
 
         composeTestRule.onNodeWithTag(LIST_TAG).performTouchInput {
             swipeDown(startY = centerY, endY = centerY + height / 4f)
         }
-        composeTestRule.onNodeWithText(SEARCH_PLACEHOLDER).assertIsDisplayed()
+        largeTitle.assertIsDisplayed()
+        composeTestRule.onNode(hasText(TITLE) and !isHeading()).assertDoesNotExist()
     }
 
     private companion object {
-        const val SEARCH_PLACEHOLDER = "Search (100)"
+        const val TITLE = "Passwords"
         const val LIST_TAG = "list"
     }
 }

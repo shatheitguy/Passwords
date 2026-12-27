@@ -1,5 +1,8 @@
 package com.hegocre.nextcloudpasswords.utils.security
 
+import android.os.SystemClock
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import androidx.test.platform.app.InstrumentationRegistry
 import com.hegocre.nextcloudpasswords.preferences.PreferencesManager
 import kotlinx.coroutines.async
@@ -47,5 +50,29 @@ class AppLockHelperTest {
     fun doesNotWaitWithoutAppLock() = runBlocking {
         preferencesManager.setHasAppLock(false)
         withTimeout(5000.milliseconds) { appLockHelper.awaitUnlocked() }
+    }
+
+    @Test
+    fun wrongPasscodesAreCountedOnlyWhenComplete() = runBlocking {
+        val previousPasscode = preferencesManager.getAppLockPasscode()
+        preferencesManager.setAppLockPasscode("2580")
+        preferencesManager.setFailedPasscodeAttempts(0)
+        try {
+            for (part in listOf("", "2", "25", "258")) assertFalse(appLockHelper.checkPasscode(part).await())
+            assertEquals(0, preferencesManager.getFailedPasscodeAttempts())
+
+            repeat(4) { assertFalse(appLockHelper.checkPasscode("0000").await()) }
+            assertTrue(appLockHelper.checkPasscode("2580").await())
+            assertEquals(0, preferencesManager.getFailedPasscodeAttempts())
+
+            // From the fifth on, not even the right one is accepted for a while
+            repeat(5) { assertFalse(appLockHelper.checkPasscode("0000").await()) }
+            assertTrue(appLockHelper.retryAt.value - SystemClock.elapsedRealtime() in 20_000L..30_000L)
+            assertFalse(appLockHelper.checkPasscode("2580").await())
+            assertEquals(5, preferencesManager.getFailedPasscodeAttempts())
+        } finally {
+            preferencesManager.setAppLockPasscode(previousPasscode)
+            preferencesManager.setFailedPasscodeAttempts(0)
+        }
     }
 }

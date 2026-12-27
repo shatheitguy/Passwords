@@ -138,7 +138,7 @@ fun NextcloudPasswordsApp(
 
     NextcloudPasswordsTheme {
         val topBarState = rememberTopAppBarState()
-        // The search field stays in place while typing, as hiding it would hide the focused input
+        // The title stays in place while searching, so that the results do not move below the finger
         val scrollBehavior = TopAppBarDefaults.enterAlwaysScrollBehavior(
             state = topBarState,
             canScroll = { searchBarState.currentValue != SearchBarValue.Expanded }
