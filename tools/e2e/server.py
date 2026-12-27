@@ -62,7 +62,10 @@ class H(BaseHTTPRequestHandler):
         if p == "service/password": return self.reply({"password": "Generated-Pass-42", "words": ["a"], "strength": 1, "numbers": True, "special": True})
         if p.startswith(("service/favicon", "service/avatar")): return self.reply(png(), ctype="image/png")
         kind, action = p.split("/")[:2]; store = passwords if kind == "password" else folders
-        if action == "list": return self.reply(list(store.values()))
+        if action == "list": return self.reply([o for o in store.values() if not o["trashed"]])
+        if action == "find":
+            wanted = body.get("criteria") or {}
+            return self.reply([o for o in store.values() if all(o.get(k) == v for k, v in wanted.items())])
         if action == "create":
             o = new(kind); o.update({k: v for k, v in body.items() if v is not None}); store[o["id"]] = o
         elif action == "update":
