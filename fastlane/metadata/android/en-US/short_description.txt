@@ -1,1 +1,1 @@
-Secure app for viewing passwords for the Nextcloud Passwords app
+View and edit the entries of the Passwords app on your Nextcloud

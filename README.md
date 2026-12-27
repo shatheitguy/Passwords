@@ -10,10 +10,13 @@ Copyright (C) Hèctor Godoy. It is not made or endorsed by the original author o
 - App name, app ID and links are read from `branding.properties`; the name is no longer translated
 - New wine red logo with a dark variant, and colours to match
 - Screens laid out like the iPhone app: large titles, grouped cards, search at the bottom, a menu when holding an entry, and more ways to sort
-- One-time codes use the same format as the iPhone app, and are filled into login pages by the autofill service
+- One-time codes use the same format as the iPhone app, and are filled into login pages by the autofill service. Codes saved by the original app, which the iPhone app can't read, are rewritten after syncing
+- One-time codes can also be read from a QR code in a picture
+- Tags can be shown, created and set
 - "Check for updates" in Settings, which asks GitHub for the latest release of the repository set in `app.sourceUrl`
 - The About screen credits the original project and links to its source and licence
-- Security: other apps can't ask the app to return a login, stored passwords are left out of backups, release builds hide their screens from screenshots, and wrong app lock passcodes lead to growing waits
+- Accepting an unknown certificate at login loads the page again instead of leaving it blank
+- Security: other apps can't ask the app to return a login, pictures in notes are not loaded, stored passwords are left out of backups, release builds hide their screens from screenshots, and wrong app lock passcodes lead to growing waits
 
 ## Make it yours
 
@@ -21,9 +24,10 @@ Edit `branding.properties`, then rebuild. Icons are in `app/src/main/res` (`draw
 `drawable-night/ic_launcher_*.xml`, `drawable/ic_tile.xml`, `drawable/app_icon*.xml`, `mipmap-*/ic_launcher.webp`).
 
 For "Check for updates" to work, set `app.sourceUrl` to your GitHub repository. It must be public, and each new
-version must be published there as a release with a tag such as `v1.3.2`.
+version must be published there as a release with a tag such as `v1.0.1`.
 
-The `fastlane` folder still holds the store texts and screenshots of the original app. Don't publish with them.
+In the `fastlane` folder only the English store text is for this app. The other languages and the pictures are still
+those of the original app, so don't publish with them.
 
 ## Build
 

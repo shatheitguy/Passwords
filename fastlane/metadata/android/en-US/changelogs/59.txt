@@ -1,0 +1,1 @@
+First version: screens like the iPhone app, tags, one-time codes shared with the iPhone app, and a check for updates in Settings
