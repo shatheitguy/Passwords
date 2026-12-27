@@ -108,7 +108,10 @@ class EndToEndTest {
         fields(1)[0].text = "https://10.0.2.2:8443"
         tapText("Login")
         tapText("OK")
-        find(By.textContains("Grant access"), 300_000).click()
+        val grant = By.textContains("Grant access")
+        find(grant, 300_000).click()
+        // A slow emulator can drop the tap while the page is still being drawn
+        repeat(3) { if (!device.wait(Until.gone(grant), 20_000)) device.findObject(grant)?.click() }
         // Given when the server was started with --encrypted
         InstrumentationRegistry.getArguments().getString("master")?.let { masterPassword ->
             find(By.textStartsWith("Enter master password"), 300_000).click()
