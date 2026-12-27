@@ -55,6 +55,8 @@ import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
 
@@ -345,12 +347,14 @@ class PasswordsViewModel(application: Application) : AndroidViewModel(applicatio
     }
 
     private val checkedRevisions = mutableSetOf<String>()
+    private val codesMutex = Mutex()
 
     /**
      * Rewrites one-time codes saved by other Android versions, see [withOtpReadableOnIphone]. Only
      * called right after a sync, so that no newer version of an entry gets overwritten.
      */
-    private suspend fun makeCodesReadableOnIphone() {
+    // Two syncs can end at the same time, for example when the app was just opened
+    private suspend fun makeCodesReadableOnIphone() = codesMutex.withLock {
         val passwordController = PasswordController.getInstance(getApplication())
         val keychain = csEv1Keychain.value
         val updates = withContext(Dispatchers.Default) {

@@ -694,7 +694,8 @@ private fun PasswordMetadata(password: Password, folderPath: List<String>) {
                 HorizontalDivider(thickness = 0.5.dp)
                 MetadataRow(R.string.password_attr_id, password.id.uppercase())
                 val hash = remember(password.password) {
-                    password.password.sha1Hash().uppercase().chunked(2).joinToString(":")
+                    // Lines may only break after a colon
+                    password.password.sha1Hash().uppercase().chunked(2).joinToString(":\u200B")
                 }
                 MetadataRow(R.string.password_attr_hash, hash)
             }

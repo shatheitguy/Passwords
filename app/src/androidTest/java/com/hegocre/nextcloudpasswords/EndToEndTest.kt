@@ -9,6 +9,7 @@ import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.UiObject2
 import androidx.test.uiautomator.Until
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Assume.assumeTrue
@@ -58,7 +59,12 @@ class EndToEndTest {
         shot("failure"); throw AssertionError("No $count fields")
     }
 
-    private fun type(text: String) = device.executeShellCommand("input text $text")
+    /** Emulators can be slow, and the text only arrives after the command has ended. */
+    private fun type(text: String) {
+        device.executeShellCommand("input text $text")
+        Thread.sleep(250L * text.length)
+    }
+    private val suggestion get() = find(By.text("Testbank - alice"))
 
     private fun openApp() {
         context.startActivity(context.packageManager.getLaunchIntentForPackage(context.packageName)!!
@@ -173,7 +179,7 @@ class EndToEndTest {
     fun t05_holdMenuFavoriteEditDelete() {
         openApp()
         text("Webshop").longClick(); text("Copy password"); shot("05-menu")
-        tapText("Favorite"); find(By.desc("Favorite").hasParent(By.hasDescendant(By.text("Webshop"))), 5_000)
+        tapText("Favorite"); find(By.desc("Favorite").hasParent(By.hasDescendant(By.text("Webshop"))))
         text("Webshop").longClick(); tapText("Edit"); text("Service"); shot("05-edit")
         fields(4)[0].text = "Webshop 2"; tapDesc("Save"); text("Webshop 2")
         text("Webshop 2").longClick(); tapText("Delete"); shot("05-delete")
@@ -186,8 +192,7 @@ class EndToEndTest {
     @Test
     fun t06_autofillLogin() {
         openForm("login")
-        fields(2)[0].click(); shot("06-suggestion")
-        tapText("Testbank")
+        fields(2)[0].click(); suggestion.also { shot("06-suggestion") }.click()
         val end = System.currentTimeMillis() + 90_000
         while (System.currentTimeMillis() < end && fields(2)[0].text != "alice") Thread.sleep(500)
         shot("06-filled")
@@ -196,8 +201,7 @@ class EndToEndTest {
 
     private fun fillOtp(kind: String, count: Int): String {
         openForm(kind)
-        fields(count)[0].click(); shot("07-$kind-suggestion")
-        tapText("Testbank")
+        fields(count)[0].click(); suggestion.also { shot("07-$kind-suggestion") }.click()
         val end = System.currentTimeMillis() + 90_000
         var code = ""
         while (System.currentTimeMillis() < end) {
@@ -218,8 +222,10 @@ class EndToEndTest {
     @Test
     fun t09_otherFieldsGetNoSuggestion() {
         openForm("other")
-        fields(1)[0].click(); Thread.sleep(6000); shot("09-other")
-        assertNull(device.findObject(By.text("Testbank")))
+        fields(1)[0].click()
+        val isOffered = device.wait(Until.hasObject(By.textStartsWith("Testbank")), 30_000)
+        shot("09-other")
+        assertNotEquals(true, isOffered)
     }
 
     @Test
