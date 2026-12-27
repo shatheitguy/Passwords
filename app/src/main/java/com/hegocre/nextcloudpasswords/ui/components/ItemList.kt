@@ -1,14 +1,7 @@
 package com.hegocre.nextcloudpasswords.ui.components
 
-import com.hegocre.nextcloudpasswords.data.password.toUpdatedPassword
-import androidx.compose.foundation.lazy.items
-import androidx.compose.material.icons.filled.GppBad
-import androidx.compose.material.icons.filled.GppMaybe
-import androidx.compose.material.icons.filled.VerifiedUser
-import androidx.compose.material.icons.outlined.Folder
 import android.widget.Toast
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
@@ -26,12 +19,18 @@ import androidx.compose.foundation.layout.windowInsetsBottomHeight
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Autorenew
+import androidx.compose.material.icons.filled.GppBad
+import androidx.compose.material.icons.filled.GppMaybe
+import androidx.compose.material.icons.filled.VerifiedUser
+import androidx.compose.material.icons.outlined.Folder
 import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItem
@@ -57,6 +56,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -64,19 +64,20 @@ import androidx.compose.ui.unit.sp
 import com.hegocre.nextcloudpasswords.R
 import com.hegocre.nextcloudpasswords.api.Server
 import com.hegocre.nextcloudpasswords.data.folder.Folder
+import com.hegocre.nextcloudpasswords.data.otp.OTP
+import com.hegocre.nextcloudpasswords.data.otp.OTP.Companion.formatOtp
 import com.hegocre.nextcloudpasswords.data.password.CustomField
 import com.hegocre.nextcloudpasswords.data.password.Password
 import com.hegocre.nextcloudpasswords.data.password.UpdatedPassword
+import com.hegocre.nextcloudpasswords.data.password.toUpdatedPassword
 import com.hegocre.nextcloudpasswords.ui.theme.NextcloudPasswordsTheme
 import com.hegocre.nextcloudpasswords.ui.theme.statusBreached
 import com.hegocre.nextcloudpasswords.ui.theme.statusGood
 import com.hegocre.nextcloudpasswords.ui.theme.statusWeak
-import com.hegocre.nextcloudpasswords.data.otp.OTP
-import com.hegocre.nextcloudpasswords.data.otp.OTP.Companion.formatOtp
 import com.hegocre.nextcloudpasswords.utils.common.copyToClipboard
+import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.delay
 import kotlinx.serialization.json.Json
-import kotlin.time.Duration.Companion.milliseconds
 
 @Composable
 fun MixedLazyColumn(
@@ -282,15 +283,20 @@ fun PasswordOTPRow(
                     verticalAlignment = CenterVertically,
                     content = {
                         Text(
-                            text = "${password.label} (${password.username})",
-                            style = LocalTextStyle.current.copy(fontSize = 12.sp, lineHeight = 20.sp)
+                            text = if (password.username.isBlank()) password.label
+                            else "${password.label} (${password.username})",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
                         )
                     },
                     supportingContent = {
                         Text(
                             text = code.formatOtp(),
                             maxLines = 1,
-                            style = LocalTextStyle.current.copy(fontSize = 24.sp)
+                            style = LocalTextStyle.current.copy(fontSize = 24.sp),
+                            color = MaterialTheme.colorScheme.onSurface
                         )
                     },
                     leadingContent = if (shouldShowIcon) {
@@ -389,7 +395,13 @@ fun PasswordOTPRow(
                                 onPasswordLongClick?.invoke(password)
                             }
                         )
-                        .padding(vertical = 4.dp)
+                )
+                HorizontalDivider(
+                    thickness = 0.5.dp,
+                    modifier = Modifier.padding(
+                        start = if (shouldShowIcon) 16.dp + RowIconSize + 14.dp else 16.dp,
+                        end = 16.dp
+                    )
                 )
 
                 currentOtp.second?.let { endTimeInMillis ->
@@ -400,13 +412,7 @@ fun PasswordOTPRow(
 
                             if (remaining > 0L && totalMillis > 0f) {
                                 progress.snapTo((remaining / totalMillis).coerceIn(0f, 1f))
-                                progress.animateTo(
-                                    targetValue = 0f,
-                                    animationSpec = tween(
-                                        durationMillis = remaining.toInt(),
-                                        easing = LinearEasing
-                                    )
-                                )
+                                progress.countDown(remaining)
                             } else {
                                 progress.snapTo(0f)
                             }

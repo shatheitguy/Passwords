@@ -102,7 +102,7 @@ class EndToEndTest {
         tapDesc("Filter and sort"); tapText("Folders"); text("Home"); text("Work"); shot("02-folders")
         tapText("Work"); text("Office printer"); shot("02-folder")
         tapDesc("Back"); text("Home")
-        tapDesc("Filter and sort"); tapText("One-Time Password"); gone("Home"); text("GitHub"); shot("02-otp")
+        tapDesc("Filter and sort"); tapText("One-Time Password"); gone("Home"); find(By.textStartsWith("GitHub (")); shot("02-otp")
         tapDesc("Filter and sort"); tapText("All"); text("Router")
         tapDesc("Filter and sort"); tapText("Security"); Thread.sleep(1500); shot("02-security")
         val order = device.findObjects(By.text(java.util.regex.Pattern.compile("Old forum|Nextcloud|GitHub")))

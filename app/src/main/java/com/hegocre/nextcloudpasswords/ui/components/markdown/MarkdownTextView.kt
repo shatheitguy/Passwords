@@ -3,23 +3,16 @@ package com.hegocre.nextcloudpasswords.ui.components.markdown
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.text.InlineTextContent
-import androidx.compose.foundation.text.appendInlineContent
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.LinkAnnotation
-import androidx.compose.ui.text.Placeholder
-import androidx.compose.ui.text.PlaceholderVerticalAlign
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextLinkStyles
 import androidx.compose.ui.text.TextStyle
@@ -31,9 +24,6 @@ import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.withLink
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import coil3.compose.rememberAsyncImagePainter
-import coil3.request.ImageRequest
-import coil3.size.Size
 import org.commonmark.node.BlockQuote
 import org.commonmark.node.BulletList
 import org.commonmark.node.Code
@@ -50,8 +40,6 @@ import org.commonmark.node.OrderedList
 import org.commonmark.node.Paragraph
 import org.commonmark.node.StrongEmphasis
 import org.commonmark.node.Text
-
-private const val TAG_IMAGE_URL = "imageUrl"
 
 @Composable
 fun MDDocument(document: Document) {
@@ -93,21 +81,6 @@ fun MDParagraph(paragraph: Paragraph, modifier: Modifier = Modifier) {
             pop()
         }
         MarkdownText(styledText, MaterialTheme.typography.bodyMedium)
-    }
-}
-
-@Composable
-fun MDImage(image: Image, modifier: Modifier = Modifier) {
-    Box(modifier = modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-        Image(
-            painter = rememberAsyncImagePainter(
-                ImageRequest.Builder(LocalContext.current).data(data = image.destination)
-                    .apply(block = fun ImageRequest.Builder.() {
-                        size(Size.ORIGINAL)
-                    }).build()
-            ),
-            contentDescription = null,
-        )
     }
 }
 
@@ -211,7 +184,6 @@ fun MDBlockChildren(parent: Node) {
             is Heading -> MDHeading(child)
             is Paragraph -> MDParagraph(child)
             is FencedCodeBlock -> MDFencedCodeBlock(child)
-            is Image -> MDImage(child)
             is BulletList -> MDBulletList(child)
             is OrderedList -> MDOrderedList(child)
         }
@@ -227,7 +199,6 @@ fun AnnotatedString.Builder.appendMarkdownChildren(
         when (child) {
             is Paragraph -> appendMarkdownChildren(child, colors)
             is Text -> append(child.literal)
-            is Image -> appendInlineContent(TAG_IMAGE_URL, child.destination)
             is Emphasis -> {
                 pushStyle(SpanStyle(fontStyle = FontStyle.Italic))
                 appendMarkdownChildren(child, colors)
@@ -250,15 +221,16 @@ fun AnnotatedString.Builder.appendMarkdownChildren(
                 append("\n")
             }
 
-            is Link -> {
-                val underline = SpanStyle(colors.primary, textDecoration = TextDecoration.Underline)
-                withLink(
-                    LinkAnnotation.Url(
-                        url = child.destination,
-                        styles = TextLinkStyles(style = underline)
-                    )
-                ) {
-                    appendMarkdownChildren(child, colors)
+            is Link -> child.let { link ->
+                appendLink(link.destination, colors) { appendMarkdownChildren(link, colors) }
+            }
+
+            // Not loaded, as that would tell the website when and from where the entry was opened
+            is Image -> child.let { image ->
+                appendLink(image.destination, colors) {
+                    val start = length
+                    appendMarkdownChildren(image, colors)
+                    if (length == start) append(image.destination)
                 }
             }
         }
@@ -266,23 +238,16 @@ fun AnnotatedString.Builder.appendMarkdownChildren(
     }
 }
 
+private fun AnnotatedString.Builder.appendLink(
+    url: String,
+    colors: ColorScheme,
+    content: AnnotatedString.Builder.() -> Unit
+) {
+    val underline = SpanStyle(colors.primary, textDecoration = TextDecoration.Underline)
+    withLink(LinkAnnotation.Url(url = url, styles = TextLinkStyles(style = underline))) { content() }
+}
+
 @Composable
 fun MarkdownText(text: AnnotatedString, style: TextStyle, modifier: Modifier = Modifier) {
-    Text(
-        text = text,
-        style = style,
-        inlineContent = mapOf(
-            TAG_IMAGE_URL to InlineTextContent(
-                Placeholder(style.fontSize, style.fontSize, PlaceholderVerticalAlign.Bottom)
-            ) {
-                Image(
-                    painter = rememberAsyncImagePainter(model = it),
-                    contentDescription = null,
-                    modifier = modifier,
-                    alignment = Alignment.Center
-                )
-
-            }
-        )
-    )
+    Text(text = text, style = style, modifier = modifier)
 }
