@@ -210,7 +210,7 @@ class EndToEndTest {
     @Test
     fun t06_autofillLogin() {
         openForm("login")
-        fields(2)[0].click(); suggestion.also { shot("06-suggestion") }.click()
+        fields(2)[0].click(); suggestion.also { shot("06-suggestion") }; tapText("Testbank - alice")
         val end = System.currentTimeMillis() + 90_000
         while (System.currentTimeMillis() < end && fields(2)[0].text != "alice") Thread.sleep(500)
         shot("06-filled")
@@ -219,7 +219,7 @@ class EndToEndTest {
 
     private fun fillOtp(kind: String, count: Int): String {
         openForm(kind)
-        fields(count)[0].click(); suggestion.also { shot("07-$kind-suggestion") }.click()
+        fields(count)[0].click(); suggestion.also { shot("07-$kind-suggestion") }; tapText("Testbank - alice")
         val end = System.currentTimeMillis() + 90_000
         var code = ""
         while (System.currentTimeMillis() < end) {
