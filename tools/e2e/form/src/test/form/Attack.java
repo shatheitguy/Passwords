@@ -4,5 +4,5 @@ import android.app.Activity; import android.content.*; import android.os.Bundle;
 public class Attack extends Activity { TextView t;
   @Override protected void onCreate(Bundle b) { super.onCreate(b); t = new TextView(this); setContentView(t);
     String target = getIntent().getStringExtra("target");
-    try { startActivityForResult(new Intent().setClassName("com.example.password.debug", "com.hegocre.nextcloudpasswords.ui.activities." + target), 1); t.setText("started " + target); }
+    try { startActivityForResult(new Intent().setClassName(getIntent().getStringExtra("app"), "com.hegocre.nextcloudpasswords.ui.activities." + target), 1); t.setText("started " + target); }
     catch (SecurityException e) { t.setText("refused " + target); } } }

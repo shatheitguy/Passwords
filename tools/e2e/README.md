@@ -17,3 +17,5 @@ and deletes entries.
 
 To test end-to-end encryption, install PyNaCl, start the server with `--encrypted` and add
 `-e master correct\ horse\ battery` to the last command.
+
+Another build that is installed as well, like the signed release, is tested with `-e app <its app ID>`.

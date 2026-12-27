@@ -31,12 +31,14 @@ class EndToEndTest {
     private val instrumentation = InstrumentationRegistry.getInstrumentation()
     private val context = instrumentation.targetContext
     private val device = UiDevice.getInstance(instrumentation)
+    /** Another build of the app can be tested as well, for example the signed release. */
+    private val app = InstrumentationRegistry.getArguments().getString("app") ?: context.packageName
 
     @Before
     fun setUp() {
         assumeTrue(InstrumentationRegistry.getArguments().getString("e2e") == "true")
         Configurator.getInstance().waitForIdleTimeout = 300
-        device.executeShellCommand("settings put secure autofill_service ${context.packageName}/com.hegocre.nextcloudpasswords.services.autofill.NCPAutofillService")
+        device.executeShellCommand("settings put secure autofill_service $app/com.hegocre.nextcloudpasswords.services.autofill.NCPAutofillService")
     }
 
     private fun find(selector: BySelector, timeout: Long = 90_000): UiObject2 =
@@ -77,7 +79,7 @@ class EndToEndTest {
     private val suggestion get() = find(By.text("Testbank - alice"))
 
     private fun openApp() {
-        context.startActivity(context.packageManager.getLaunchIntentForPackage(context.packageName)!!
+        context.startActivity(context.packageManager.getLaunchIntentForPackage(app)!!
             .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TASK or Intent.FLAG_ACTIVITY_NEW_TASK))
     }
     private fun openForm(kind: String) {
@@ -242,7 +244,7 @@ class EndToEndTest {
     @Test
     fun t10_otherAppsCannotAskForALogin() {
         fun attack(target: String) = context.startActivity(Intent().setClassName("test.form", "test.form.Attack")
-            .putExtra("target", target).addFlags(Intent.FLAG_ACTIVITY_CLEAR_TASK or Intent.FLAG_ACTIVITY_NEW_TASK))
+            .putExtra("target", target).putExtra("app", app).addFlags(Intent.FLAG_ACTIVITY_CLEAR_TASK or Intent.FLAG_ACTIVITY_NEW_TASK))
         attack("AutofillActivity"); text("refused AutofillActivity")
         attack("MainActivity"); text("Testbank")
     }
