@@ -21,18 +21,21 @@ import com.hegocre.nextcloudpasswords.data.folder.Folder
 import com.hegocre.nextcloudpasswords.data.folder.FolderController
 import com.hegocre.nextcloudpasswords.data.folder.NewFolder
 import com.hegocre.nextcloudpasswords.data.folder.UpdatedFolder
+import com.hegocre.nextcloudpasswords.data.otp.withOtpReadableOnIphone
+import com.hegocre.nextcloudpasswords.data.password.CustomField
 import com.hegocre.nextcloudpasswords.data.password.DeletedPassword
 import com.hegocre.nextcloudpasswords.data.password.NewPassword
 import com.hegocre.nextcloudpasswords.data.password.Password
 import com.hegocre.nextcloudpasswords.data.password.PasswordController
 import com.hegocre.nextcloudpasswords.data.password.UpdatedPassword
+import com.hegocre.nextcloudpasswords.data.password.toUpdatedPassword
 import com.hegocre.nextcloudpasswords.data.serversettings.ServerSettings
 import com.hegocre.nextcloudpasswords.data.user.UserController
-import com.hegocre.nextcloudpasswords.utils.security.AppLockHelper
+import com.hegocre.nextcloudpasswords.preferences.PreferencesManager
 import com.hegocre.nextcloudpasswords.utils.crypto.ListDecryptionState
 import com.hegocre.nextcloudpasswords.utils.network.OkHttpRequest
-import com.hegocre.nextcloudpasswords.preferences.PreferencesManager
 import com.hegocre.nextcloudpasswords.utils.network.extractDomain
+import com.hegocre.nextcloudpasswords.utils.security.AppLockHelper
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
@@ -44,11 +47,13 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlinx.serialization.json.Json
 
 class PasswordsViewModel(application: Application) : AndroidViewModel(application) {
     private val preferencesManager = PreferencesManager.getInstance(application)
@@ -310,6 +315,7 @@ class PasswordsViewModel(application: Application) : AndroidViewModel(applicatio
                         launch { PasswordController.getInstance(getApplication()).syncPasswords() }
                         launch { FolderController.getInstance(getApplication()).syncFolders() }
                     }
+                    makeCodesReadableOnIphone()
                 } finally {
                     _isRefreshing.emit(false)
                 }
@@ -317,6 +323,48 @@ class PasswordsViewModel(application: Application) : AndroidViewModel(applicatio
         } else {
             openSession(masterPassword.value)
         }
+    }
+
+    private val checkedRevisions = mutableSetOf<String>()
+
+    /**
+     * Rewrites one-time codes saved by other Android versions, see [withOtpReadableOnIphone]. Only
+     * called right after a sync, so that no newer version of an entry gets overwritten.
+     */
+    private suspend fun makeCodesReadableOnIphone() {
+        val passwordController = PasswordController.getInstance(getApplication())
+        val keychain = csEv1Keychain.value
+        val updates = withContext(Dispatchers.Default) {
+            passwordController.getPasswords().first()
+                .filter { it.editable && !it.trashed && it.revision !in checkedRevisions }
+                .mapNotNull { stored ->
+                    val password = stored.decrypt(keychain) ?: return@mapNotNull null
+                    checkedRevisions += stored.revision
+                    val customFields = try {
+                        Json.decodeFromString<List<CustomField>>(password.customFields)
+                    } catch (_: IllegalArgumentException) {
+                        return@mapNotNull null
+                    }
+                    customFields.withOtpReadableOnIphone()?.let {
+                        val update = password.toUpdatedPassword(customFields = Json.encodeToString(it))
+                        if (password.cseType != "none" && keychain != null) {
+                            update.encrypt(keychain.current, keychain)
+                        } else update
+                    }
+                }
+        }
+
+        var updated = false
+        for (update in updates) {
+            try {
+                updated = apiController.updatePassword(update) || updated
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                // Tried again when the app is opened the next time
+            }
+        }
+        if (updated) passwordController.syncPasswords()
     }
 
     fun setSearchQuery(query: String) {

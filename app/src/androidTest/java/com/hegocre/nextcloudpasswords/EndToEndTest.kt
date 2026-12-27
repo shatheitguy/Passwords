@@ -136,7 +136,7 @@ class EndToEndTest {
         val (label, url, username, password) = fields(4)
         label.text = "Webshop"; url.text = "shop.example"; username.text = "carol"; password.text = "pw-1"
         tapDesc("Generate password"); shot("04-generate")
-        find(By.text(java.util.regex.Pattern.compile("(?i)generate"))).click()
+        tapText("OK"); gone("Include numbers")
         Thread.sleep(3000); shot("04-filled")
         tapDesc("Save")
         text("Webshop"); gone("New Password")
@@ -145,12 +145,14 @@ class EndToEndTest {
     @Test
     fun t05_holdMenuFavoriteEditDelete() {
         openApp()
-        text("Webshop").longClick(); text("Copy Password"); shot("05-menu")
+        text("Webshop").longClick(); text("Copy password"); shot("05-menu")
         tapText("Favorite"); find(By.desc("Favorite").hasParent(By.hasDescendant(By.text("Webshop"))), 5_000)
         text("Webshop").longClick(); tapText("Edit"); text("Edit Password")
         fields(4)[0].text = "Webshop 2"; tapDesc("Save"); text("Webshop 2")
         text("Webshop 2").longClick(); tapText("Delete"); shot("05-delete")
-        find(By.text(java.util.regex.Pattern.compile("OK|Delete|Yes|Confirm"))).click()
+        find(By.textStartsWith("This element will be deleted"))
+        // The title of the dialog has the same text as its button
+        device.findObjects(By.text("Delete")).maxBy { it.visibleBounds.top }.click()
         gone("Webshop 2")
     }
 
