@@ -223,8 +223,12 @@ class EndToEndTest {
         val end = System.currentTimeMillis() + 90_000
         var code = ""
         while (System.currentTimeMillis() < end) {
-            code = fields(count).joinToString("") { it.text?.filter(Char::isDigit) ?: "" }
-            if (fields(count).none { it.text.orEmpty().any(Char::isLetter) } && code.length == 6) break
+            try {
+                code = fields(count).joinToString("") { it.text?.filter(Char::isDigit) ?: "" }
+                if (fields(count).none { it.text.orEmpty().any(Char::isLetter) } && code.length == 6) break
+            } catch (_: StaleObjectException) {
+                // Being filled right now, so look again
+            }
             Thread.sleep(500)
         }
         shot("07-$kind-filled")
