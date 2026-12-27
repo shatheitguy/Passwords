@@ -11,6 +11,7 @@ Copyright (C) Hèctor Godoy. It is not made or endorsed by the original author o
 - New wine red logo with a dark variant, and colours to match
 - Screens laid out like the iPhone app: large titles, grouped cards, search at the bottom, a menu when holding an entry, and more ways to sort
 - One-time codes use the same format as the iPhone app, and are filled into login pages by the autofill service. Codes saved by the original app, which the iPhone app can't read, are rewritten after syncing
+- Changes made on other devices show up when the app is opened again, not only after pulling the list down
 - One-time codes can also be read from a QR code in a picture
 - Tags can be shown, created and set
 - "Check for updates" in Settings, which asks GitHub for the latest release of the repository set in `app.sourceUrl`

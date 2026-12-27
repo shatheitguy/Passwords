@@ -14,3 +14,6 @@ passwords and one-time codes into another app. It is skipped unless `e2e` is pas
 
 Start with an emulator where the app is not logged in, and only with this server: the test creates
 and deletes entries.
+
+To test end-to-end encryption, install PyNaCl, start the server with `--encrypted` and add
+`-e master correct\ horse\ battery` to the last command.
