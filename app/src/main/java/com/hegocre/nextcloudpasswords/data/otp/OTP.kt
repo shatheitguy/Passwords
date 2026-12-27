@@ -9,15 +9,25 @@ import dev.turingcomplete.kotlinonetimepassword.HmacOneTimePasswordConfig
 import dev.turingcomplete.kotlinonetimepassword.HmacOneTimePasswordGenerator
 import dev.turingcomplete.kotlinonetimepassword.TimeBasedOneTimePasswordConfig
 import dev.turingcomplete.kotlinonetimepassword.TimeBasedOneTimePasswordGenerator
+import kotlinx.serialization.EncodeDefault
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonIgnoreUnknownKeys
 import java.util.concurrent.TimeUnit
 
+/**
+ * One-time password settings, stored as JSON in the [CUSTOM_FIELD_LABEL] custom field.
+ *
+ * The iPhone app reads and writes the same field, so the stored form has to follow its rules:
+ * `type` is always present, algorithm names are upper case and the secret is bare Base32.
+ */
 @JsonIgnoreUnknownKeys
 @Serializable
 data class OTP(
+    @Serializable(with = OtpSecretSerializer::class)
     val secret: String,
+    @EncodeDefault
     val type: String = Type.TOTP,
+    @Serializable(with = OtpAlgorithmSerializer::class)
     val algorithm: String = Algorithm.SHA1,
     val digits: Int = 6,
     val counter: Long = 0,

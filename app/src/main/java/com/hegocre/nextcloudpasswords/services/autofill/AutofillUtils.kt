@@ -4,7 +4,13 @@ import android.os.Parcelable
 import android.app.assist.AssistStructure
 import kotlinx.parcelize.Parcelize
 
-data class PasswordAutofillData(val id: String?, val label: String, val username: String?, val password: String?)   
+data class PasswordAutofillData(
+    val id: String?,
+    val label: String,
+    val username: String?,
+    val password: String?,
+    val otp: String? = null
+)
 
 @Parcelize
 data class SaveData(

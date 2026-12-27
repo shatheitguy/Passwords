@@ -73,17 +73,18 @@ class MainActivity : FragmentActivity() {
             null
         }
 
-        val replyAutofill: ((String, String, String) -> Unit)? =
+        val replyAutofill: ((String, String, String, String?) -> Unit)? =
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O
             ) {     
                 when (autofillData) {
                     is AutofillData.IsAutofill ->
-                        { label: String, username: String, password: String ->
+                        { label: String, username: String, password: String, otp: String? ->
                             autofillReply(PasswordAutofillData(
                                 id = null, 
                                 label = label, 
                                 username = username, 
-                                password = password
+                                password = password,
+                                otp = otp
                             ), autofillData.structures)
                         }
                     else -> null    

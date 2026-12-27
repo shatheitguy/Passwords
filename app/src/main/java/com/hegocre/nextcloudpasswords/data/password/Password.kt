@@ -10,7 +10,7 @@ import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
 import okhttp3.internal.publicsuffix.PublicSuffixDatabase
 import androidx.core.net.toUri
-import com.hegocre.nextcloudpasswords.data.otp.OTP
+import com.hegocre.nextcloudpasswords.data.otp.currentOtp
 import kotlinx.serialization.json.Json
 
 /**
@@ -133,19 +133,5 @@ data class Password(
         }
     }
 
-    fun getOTP(): Pair<String?, Long?> {
-        if (customFields.isNotBlank()) {
-            val otpField = try { Json.decodeFromString<List<CustomField>>(customFields)
-                .find { it.label == OTP.CUSTOM_FIELD_LABEL } } catch (_: Exception) { return Pair(null, null) }
-            if (otpField != null) {
-                try {
-                    val otp = Json.decodeFromString<OTP>(otpField.value)
-                    return otp.getCurrent()
-                } catch (_: Exception) {
-                    return Pair(null, null)
-                }
-            }
-        }
-        return Pair(null, null)
-    }
+    fun getOTP(): Pair<String?, Long?> = currentOtp(customFields)
 }

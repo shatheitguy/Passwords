@@ -78,7 +78,7 @@ fun NextcloudPasswordsApp(
     passwordsViewModel: PasswordsViewModel,
     onLogOut: () -> Unit,
     autofillData: AutofillData?,
-    replyAutofill: ((String, String, String) -> Unit)? = null
+    replyAutofill: ((String, String, String, String?) -> Unit)? = null
 ) {
     val coroutineScope = rememberCoroutineScope()
     val context = LocalContext.current

@@ -20,6 +20,7 @@ import com.hegocre.nextcloudpasswords.BuildConfig
 class AssistStructureParser(assistStructures: List<AssistStructure>) {
     val usernameAutofillData = mutableListOf<Pair<AutofillId, String?>>()
     val passwordAutofillData = mutableListOf<Pair<AutofillId, String?>>()
+    val otpAutofillIds = mutableListOf<AutofillId>()
     private var lastTextAutofillData: Pair<AutofillId, String?>? = null
     private var candidateTextAutofillData: Pair<AutofillId, String?>? = null
     
@@ -67,7 +68,7 @@ class AssistStructureParser(assistStructures: List<AssistStructure>) {
     }
 
     /**
-     * Parse the provided node and its child and classify them by type (username or password).
+     * Parse the provided node and its child and classify them by type (username, password or one-time code).
      *
      * @param node The node to parse.
      */
@@ -78,19 +79,22 @@ class AssistStructureParser(assistStructures: List<AssistStructure>) {
                 when (fieldType) {
                     FIELD_TYPE_USERNAME -> {
                         if (!usernameAutofillIds.contains(autofillId)) {
-                            usernameAutofillData.add(Pair(autofillId, node.autofillValue?.textValue.toString()))
+                            usernameAutofillData.add(Pair(autofillId, node.textValue()))
                         }
                     }
                     FIELD_TYPE_PASSWORD -> {
                         if (!passwordAutofillIds.contains(autofillId)) {
-                            passwordAutofillData.add(Pair(autofillId, node.autofillValue?.textValue.toString()))
+                            passwordAutofillData.add(Pair(autofillId, node.textValue()))
                             // We save the autofillId of the field above the password field,
                             // in case we don't find any explicit username field
                             candidateTextAutofillData = lastTextAutofillData
                         }
                     }
+                    FIELD_TYPE_OTP -> {
+                        if (autofillId !in otpAutofillIds) otpAutofillIds.add(autofillId)
+                    }
                     FIELD_TYPE_TEXT -> {
-                        lastTextAutofillData = Pair(autofillId, node.autofillValue?.textValue.toString())
+                        lastTextAutofillData = Pair(autofillId, node.textValue())
                     }
                 }
             }
@@ -132,6 +136,17 @@ class AssistStructureParser(assistStructures: List<AssistStructure>) {
                     "-- HTML Attributes: ${node.htmlInfo?.attributes?.joinToString(", ")}"
                 )
                 Log.d(packageName, "-- Field type: ${node.inputType}")
+            }
+
+            // Codes first: their fields are often typed as phone numbers or passwords
+            if (isOtpField(
+                    autofillHints = node.autofillHints?.toList().orEmpty(),
+                    htmlAttributes = node.htmlInfo?.attributes?.map { it.first to it.second }.orEmpty(),
+                    idEntry = node.idEntry,
+                    hint = node.hint
+                )
+            ) {
+                return FIELD_TYPE_OTP
             }
 
             // Get by autofill hint
@@ -188,6 +203,9 @@ class AssistStructureParser(assistStructures: List<AssistStructure>) {
         return null
     }
 
+    private fun AssistStructure.ViewNode.textValue(): String? =
+        autofillValue?.takeIf { it.isText }?.textValue?.toString()
+
     /**
      * Check if the view node contains a specific HTML attribute value.
      *
@@ -236,5 +254,6 @@ class AssistStructureParser(assistStructures: List<AssistStructure>) {
         private const val FIELD_TYPE_USERNAME = 0
         private const val FIELD_TYPE_PASSWORD = 1
         private const val FIELD_TYPE_TEXT = 2
+        private const val FIELD_TYPE_OTP = 3
     }
 }

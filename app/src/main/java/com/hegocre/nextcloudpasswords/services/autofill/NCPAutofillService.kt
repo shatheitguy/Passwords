@@ -151,8 +151,9 @@ class NCPAutofillService : AutofillService() {
         // Do not autofill this application
         if (helper.packageName == packageName) return null
 
-        if (helper.usernameAutofillData.isEmpty() && helper.passwordAutofillData.isEmpty()) {
-            Log.e(TAG, "No username or password fields detected, cannot autofill")
+        val asksForLogin = helper.usernameAutofillData.isNotEmpty() || helper.passwordAutofillData.isNotEmpty()
+        if (!asksForLogin && helper.otpAutofillIds.isEmpty()) {
+            Log.e(TAG, "No username, password or one-time code fields detected, cannot autofill")
             return null
         }
 
@@ -172,7 +173,10 @@ class NCPAutofillService : AutofillService() {
         val currentState = decryptedPasswordsState.first { !it.isLoading }
 
         val filteredList = currentState.decryptedList.filter {
-            !it.hidden && !it.trashed && it.matches(searchHint, strictUrlMatching.first())
+            // An unnamed app matches nothing, instead of being offered every login
+            searchHint.isNotBlank() &&
+                    !it.hidden && !it.trashed && it.matches(searchHint, strictUrlMatching.first()) &&
+                    (asksForLogin || it.hasTOTP())
         }.let { list ->
             when (orderBy.first()) {
                 PreferencesManager.ORDER_BY_TITLE_DESCENDING -> list.sortedByDescending { it.label.lowercase() }
@@ -223,9 +227,10 @@ class NCPAutofillService : AutofillService() {
         if (!needsAppForMasterPassword) {
             // Add one Dataset for each password
             for ((idx, password) in passwords.withIndex()) {
-                val copyOtp = PreferencesManager.getInstance(this).getCopyOTPOnAutofill()
-                // Only copy when it is TOTP
-                val hasTOTP = copyOtp && password.getOTP().let { it.first != null && it.second != null }
+                val usesOtp = helper.otpAutofillIds.isNotEmpty() ||
+                        PreferencesManager.getInstance(this).getCopyOTPOnAutofill()
+                // The app generates the code when the entry is picked, only TOTP codes are used
+                val needsOtp = usesOtp && password.hasTOTP()
 
                 builder.addDataset(
                     AutofillHelper.buildDataset(
@@ -239,7 +244,7 @@ class NCPAutofillService : AutofillService() {
                             password = password.password
                         ),
                         null,
-                        needsAuth || hasTOTP,
+                        needsAuth || needsOtp,
                         idx
                     )
                 )
@@ -250,7 +255,7 @@ class NCPAutofillService : AutofillService() {
             Log.d(TAG, "Datasets added to FillResponse")
 
             // Button to create a new password in the app and autofill it
-            if (passwords.isEmpty()) {
+            if (passwords.isEmpty() && helper.passwordAutofillIds.isNotEmpty()) {
                 val saveData = SaveData(
                     label = searchHint,
                     username = candidateUsername ?: "",
@@ -381,3 +386,5 @@ class NCPAutofillService : AutofillService() {
         const val AUTOFILL_DATA = "autofill_data"
     }
 }
+
+private fun Password.hasTOTP() = getOTP().let { it.first != null && it.second != null }

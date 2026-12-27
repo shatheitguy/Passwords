@@ -131,55 +131,20 @@ object AutofillHelper {
         intentIdx: Int
     ): Dataset {
         // build redacted dataset when app lock is needed
-        return if (needsAppLock && password?.id != null) {
-            Dataset.Builder().apply {
-                helper.usernameAutofillIds.forEach { autofillId ->
-                    addInlineAutofillValue(
-                        context,
-                        autofillId,
-                        inlinePresentationSpec,
-                        password.label,
-                        null
-                    )
-                }
-                helper.passwordAutofillIds.forEach { autofillId ->
-                    addInlineAutofillValue(
-                        context,
-                        autofillId,
-                        inlinePresentationSpec,
-                        password.label,
-                        null
-                    )
-                }
-                setAuthentication(buildIntent(
-                    context, 
-                    1005+intentIdx, 
-                    AutofillData.FromId(id=password.id, structures=helper.structures)
-                ))
-            }.build()
-        } else {
-            Dataset.Builder().apply {
-                helper.usernameAutofillIds.forEach { autofillId ->
-                    addInlineAutofillValue(
-                        context,
-                        autofillId,
-                        inlinePresentationSpec,
-                        password?.label,
-                        password?.username
-                    )
-                }
-                helper.passwordAutofillIds.forEach { autofillId ->
-                    addInlineAutofillValue(
-                        context,
-                        autofillId,
-                        inlinePresentationSpec,
-                        password?.label,
-                        password?.password
-                    )
-                }
-                intent?.let { setAuthentication(it) }
-            }.build()
-        }
+        val redacted = needsAppLock && password?.id != null
+        return Dataset.Builder().apply {
+            fieldValues(helper, password, redacted, intent != null).forEach { (autofillId, value) ->
+                addInlineAutofillValue(
+                    context,
+                    autofillId,
+                    inlinePresentationSpec,
+                    password?.label,
+                    value
+                )
+            }
+            authentication(context, helper, password, intent, redacted, intentIdx)
+                ?.let { setAuthentication(it) }
+        }.build()
     }
 
     private fun buildPresentationDataset(
@@ -191,31 +156,54 @@ object AutofillHelper {
         intentIdx: Int
     ): Dataset {
         // build redacted dataset when app lock is needed
-        return if (needsAppLock && password?.id != null) {
-            Dataset.Builder().apply {
-                helper.usernameAutofillIds.forEach { autofillId ->
-                    addAutofillValue(context, autofillId, password.label, null)
-                }
-                helper.passwordAutofillIds.forEach { autofillId ->
-                    addAutofillValue(context, autofillId, password.label, null)
-                }
-                setAuthentication(buildIntent(
-                    context, 
-                    1005+intentIdx, 
-                    AutofillData.FromId(id=password.id, structures=helper.structures)
-                ))
-            }.build()
-        } else {
-            Dataset.Builder().apply {
-                helper.usernameAutofillIds.forEach { autofillId ->
-                    addAutofillValue(context, autofillId, password?.label, password?.username)
-                }
-                helper.passwordAutofillIds.forEach { autofillId ->
-                    addAutofillValue(context, autofillId, password?.label, password?.password)
-                }
-                intent?.let { setAuthentication(it) }
-            }.build()
+        val redacted = needsAppLock && password?.id != null
+        return Dataset.Builder().apply {
+            fieldValues(helper, password, redacted, intent != null).forEach { (autofillId, value) ->
+                addAutofillValue(context, autofillId, password?.label, value)
+            }
+            authentication(context, helper, password, intent, redacted, intentIdx)
+                ?.let { setAuthentication(it) }
+        }.build()
+    }
+
+    /**
+     * What to put in each field. Values are left out when [redacted], and are then provided by the
+     * app after the user picks the entry. That is also when one-time codes are generated, so that
+     * they are never out of date.
+     */
+    private fun fieldValues(
+        helper: AssistStructureParser,
+        password: PasswordAutofillData?,
+        redacted: Boolean,
+        hasIntent: Boolean
+    ): List<Pair<AutofillId, String?>> {
+        val logins = helper.usernameAutofillIds.map { it to password?.username } +
+                helper.passwordAutofillIds.map { it to password?.password }
+        if (redacted || hasIntent) {
+            return logins.map { it.first to it.second.takeUnless { redacted } } +
+                    helper.otpAutofillIds.map { it to null }
         }
+        val codes = password?.otp
+            ?.let { helper.otpAutofillIds.zip(splitOtp(it, helper.otpAutofillIds.size)) }
+            .orEmpty()
+            .filter { it.second != null }
+        return logins + codes
+    }
+
+    private fun authentication(
+        context: Context,
+        helper: AssistStructureParser,
+        password: PasswordAutofillData?,
+        intent: IntentSender?,
+        redacted: Boolean,
+        intentIdx: Int
+    ): IntentSender? {
+        val id = password?.id
+        return if (redacted && id != null) buildIntent(
+            context,
+            1005 + intentIdx,
+            AutofillData.FromId(id = id, structures = helper.structures)
+        ) else intent
     }
 
     @SuppressLint("RestrictedApi")

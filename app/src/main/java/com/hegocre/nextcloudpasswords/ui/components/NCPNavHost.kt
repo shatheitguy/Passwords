@@ -1,5 +1,7 @@
 package com.hegocre.nextcloudpasswords.ui.components
 
+import com.hegocre.nextcloudpasswords.data.otp.currentOtp
+import android.content.Context
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.tween
@@ -72,7 +74,7 @@ fun NCPNavHost(
     updatePassword: (updatedPassword: UpdatedPassword, shouldEncrypt: Boolean, onSuccess: () -> Unit, onFailure: () -> Unit) -> Unit,
     deletePassword: (deletedPassword: DeletedPassword, onSuccess: () -> Unit, onFailure: () -> Unit) -> Unit,
     modifier: Modifier = Modifier,
-    replyAutofill: ((label: String, username: String, password: String) -> Unit)? = null,
+    replyAutofill: ((label: String, username: String, password: String, otp: String?) -> Unit)? = null,
     modalSheetState: SheetState? = null,
     searchVisibility: Boolean? = null,
     closeSearch: (() -> Unit)? = null,
@@ -111,15 +113,12 @@ fun NCPNavHost(
         { password ->
             when (autofillData) {
                 is AutofillData.ChoosePwd if replyAutofill != null -> {
-                    if (PreferencesManager.getInstance(context).getCopyOTPOnAutofill()) {
-                        val otp = password.getOTP()
-                        if (otp.second != null) {
-                            otp.first?.let { otpCode ->
-                                context.copyToClipboard(otpCode, isSensitive = true)
-                            }
-                        }
-                    }
-                    replyAutofill(password.label, password.username, password.password)
+                    replyAutofill(
+                        password.label,
+                        password.username,
+                        password.password,
+                        context.autofillOtp(password.customFields)
+                    )
                 }
 
                 is AutofillData.Save, is AutofillData.SaveAutofill -> {
@@ -198,20 +197,12 @@ fun NCPNavHost(
                                                         AppLockHelper.getInstance(context).awaitUnlocked()
                                                     }
                                                 ) {
-                                                    if (PreferencesManager.getInstance(context)
-                                                            .getCopyOTPOnAutofill()
-                                                    ) {
-                                                        val otp = it.getOTP()
-                                                        if (otp.second != null) {
-                                                            otp.first?.let { otpCode ->
-                                                                context.copyToClipboard(
-                                                                    otpCode,
-                                                                    isSensitive = true
-                                                                )
-                                                            }
-                                                        }
-                                                    }
-                                                    replyAutofill(it.label, it.username, it.password)
+                                                    replyAutofill(
+                                                        it.label,
+                                                        it.username,
+                                                        it.password,
+                                                        context.autofillOtp(it.customFields)
+                                                    )
                                                 }
                                             }
                                             ?: NoContentText()
@@ -590,7 +581,8 @@ fun NCPNavHost(
                                                         replyAutofill(
                                                             editablePasswordState.label.text.toString(),
                                                             editablePasswordState.username.text.toString(),
-                                                            editablePasswordState.password.text.toString()
+                                                            editablePasswordState.password.text.toString(),
+                                                            context.autofillOtp(customFields)
                                                         )
                                                     } else {
                                                         navController.navigateUp()
@@ -633,7 +625,8 @@ fun NCPNavHost(
                                                         replyAutofill(
                                                             editablePasswordState.label.text.toString(),
                                                             editablePasswordState.username.text.toString(),
-                                                            editablePasswordState.password.text.toString()
+                                                            editablePasswordState.password.text.toString(),
+                                                            context.autofillOtp(customFields)
                                                         )
                                                     } else {
                                                         navController.navigateUp()
@@ -925,4 +918,16 @@ fun NCPNavHostComposable(
     Box(modifier = modifier) {
         content()
     }
+}
+
+/**
+ * The current code of a login being autofilled, also put on the clipboard if the user asked for that.
+ * Counter-based codes are left out, as using one has to be saved on the server.
+ */
+private fun Context.autofillOtp(customFields: String): String? {
+    val code = currentOtp(customFields).takeIf { it.second != null }?.first ?: return null
+    if (PreferencesManager.getInstance(this).getCopyOTPOnAutofill()) {
+        copyToClipboard(code, isSensitive = true)
+    }
+    return code
 }
