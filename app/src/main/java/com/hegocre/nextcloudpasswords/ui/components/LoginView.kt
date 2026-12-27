@@ -479,6 +479,8 @@ fun NCPWebLoginScreen(
                             onClick = {
                                 skipTlsValidation = true
                                 showTlsDialog = false
+                                // The warning stopped the page from loading
+                                loginWebView?.loadUrl(url, mapOf("OCS-APIREQUEST" to "true"))
                             }
                         ) {
                             Text(text = stringResource(id = android.R.string.ok))

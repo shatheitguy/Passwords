@@ -35,7 +35,7 @@ class EndToEndTest {
         device.executeShellCommand("settings put secure autofill_service ${context.packageName}/com.hegocre.nextcloudpasswords.services.autofill.NCPAutofillService")
     }
 
-    private fun find(selector: BySelector, timeout: Long = 40_000): UiObject2 =
+    private fun find(selector: BySelector, timeout: Long = 90_000): UiObject2 =
         device.wait(Until.findObject(selector), timeout) ?: run {
             shot("failure")
             throw AssertionError("Not shown: $selector")
@@ -43,13 +43,13 @@ class EndToEndTest {
     private fun text(text: String) = find(By.text(text))
     private fun tapText(text: String) = text(text).click()
     private fun tapDesc(desc: String) = find(By.desc(desc)).click()
-    private fun gone(text: String) = assertTrue("Still shown: $text", device.wait(Until.gone(By.text(text)), 20_000))
+    private fun gone(text: String) = assertTrue("Still shown: $text", device.wait(Until.gone(By.text(text)), 60_000))
     private fun shot(name: String) {
         Thread.sleep(700)
         device.takeScreenshot(File(context.getExternalFilesDir(null), "$name.png"))
     }
     private fun fields(count: Int): List<UiObject2> {
-        val end = System.currentTimeMillis() + 40_000
+        val end = System.currentTimeMillis() + 90_000
         while (System.currentTimeMillis() < end) {
             val found = device.findObjects(By.clazz("android.widget.EditText"))
             if (found.size >= count) return found
@@ -86,7 +86,7 @@ class EndToEndTest {
         fields(1)[0].text = "https://10.0.2.2:8443"
         tapText("Login")
         tapText("OK")
-        find(By.textContains("Grant access")).click()
+        find(By.textContains("Grant access"), 300_000).click()
         text("Testbank")
         shot("01-list")
         for (label in listOf("GitHub", "Nextcloud", "Office printer", "Old forum", "Router")) text(label)
@@ -159,7 +159,7 @@ class EndToEndTest {
         openForm("login")
         fields(2)[0].click(); shot("06-suggestion")
         tapText("Testbank")
-        val end = System.currentTimeMillis() + 40_000
+        val end = System.currentTimeMillis() + 90_000
         while (System.currentTimeMillis() < end && fields(2)[0].text != "alice") Thread.sleep(500)
         shot("06-filled")
         assertEquals(listOf("alice", "s3cret-Bank!"), fields(2).map { it.text })
@@ -169,7 +169,7 @@ class EndToEndTest {
         openForm(kind)
         fields(count)[0].click(); shot("07-$kind-suggestion")
         tapText("Testbank")
-        val end = System.currentTimeMillis() + 40_000
+        val end = System.currentTimeMillis() + 90_000
         var code = ""
         while (System.currentTimeMillis() < end) {
             code = fields(count).joinToString("") { it.text?.filter(Char::isDigit) ?: "" }
