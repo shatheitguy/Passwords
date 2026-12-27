@@ -33,6 +33,12 @@ private val verticalNavigationSuiteTypes = setOf(
     NavigationSuiteType.NavigationDrawer,
 )
 
+/** Whether the window is wide enough for a navigation rail, such as on tablets. */
+@Composable
+fun hasRoomForNavigationRail(): Boolean =
+    NavigationSuiteScaffoldDefaults.navigationSuiteType(currentWindowAdaptiveInfoV2()) in
+            verticalNavigationSuiteTypes
+
 /**
  * Shows the top level screens as a bottom bar on compact windows and as a navigation rail on
  * wider ones, such as unfolded foldables and tablets. [content] is told whether the rail is shown,

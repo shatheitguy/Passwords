@@ -100,6 +100,7 @@ fun EditableFolderView(
     folders: List<Folder>,
     isUpdating: Boolean,
     onSaveFolder: () -> Unit,
+    title: String,
     onDeleteFolder: (() -> Unit)? = null
 ) {
     val coroutineScope = rememberCoroutineScope()
@@ -143,136 +144,47 @@ fun EditableFolderView(
         )
     }
 
-
-    LazyColumn(modifier = Modifier.readableFormWidth()) {
-        item(key = "top_spacer") { Spacer(modifier = Modifier.width(16.dp)) }
-
-        item(key = "favorite_button") {
-            Button(
-                onClick = { editableFolderState.favorite = !editableFolderState.favorite },
-                modifier = Modifier
-                    .padding(bottom = 16.dp)
-                    .padding(horizontal = 16.dp),
-                colors = if (editableFolderState.favorite) ButtonDefaults.filledTonalButtonColors(
-                    contentColor = MaterialTheme.colorScheme.onSurface,
-                    containerColor = MaterialTheme.colorScheme.favoriteColor.copy(alpha = 0.3f)
+    EditForm(
+        title = title,
+        isUpdating = isUpdating,
+        onSave = { if (editableFolderState.isValid()) onSaveFolder() else showFieldErrors = true }
+    ) {
+        item(key = "folder") {
+            GroupedCard {
+                CardTextField(
+                    state = editableFolderState.label,
+                    label = stringResource(id = R.string.password_folder_attr_label),
+                    error = stringResource(id = R.string.error_field_cannot_be_empty)
+                        .takeIf { showFieldErrors && editableFolderState.label.text.isBlank() }
                 )
-                else ButtonDefaults.textButtonColors(
-                    contentColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.80f),
-                    containerColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f)
-                ),
-            ) {
-                Icon(
-                    imageVector = Icons.Default.Star,
-                    contentDescription = stringResource(id = R.string.password_attr_favorite)
-                )
-                Text(
+                CardDivider()
+                CardField(
+                    label = stringResource(id = R.string.folder_attr_parent_folder),
+                    onClick = { showFolderDialog = true }
+                ) {
+                    Text(text = folderLabel(editableFolderState.parent.text.toString(), folders))
+                }
+                CardDivider()
+                CardSwitch(
                     text = stringResource(id = R.string.password_attr_favorite),
-                    modifier = Modifier.padding(horizontal = 8.dp)
+                    checked = editableFolderState.favorite,
+                    onCheckedChange = { editableFolderState.favorite = it }
                 )
             }
-        }
-
-        item(key = "folder_label") {
-            OutlinedTextField(
-                state = editableFolderState.label,
-                label = { Text(text = stringResource(id = R.string.password_folder_attr_label)) },
-                lineLimits = TextFieldLineLimits.SingleLine,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(bottom = 16.dp)
-                    .padding(horizontal = 16.dp),
-                isError = showFieldErrors && editableFolderState.label.text.isBlank(),
-                supportingText = if (showFieldErrors && editableFolderState.label.text.isBlank()) {
-                    {
-                        Text(text = stringResource(id = R.string.error_field_cannot_be_empty))
-                    }
-                } else null,
-                colors = OutlinedTextFieldDefaults.tonalColors().copy(
-                    focusedContainerColor = Color.Transparent,
-                    unfocusedContainerColor = Color.Transparent
-                ),
-                shape = OutlinedTextFieldDefaults.roundedShape,
-                labelPosition = TextFieldLabelPosition.Inside()
-            )
-        }
-
-        item(key = "folder_parent") {
-            val homeLabel = stringResource(R.string.top_level_folder_name)
-            OutlinedClickableTextField(
-                state = editableFolderState.parent,
-                outputTransformation = {
-                    val label = if (editableFolderState.parent.text == FoldersApi.DEFAULT_FOLDER_UUID) {
-                        homeLabel
-                    } else {
-                        folders.firstOrNull { it.id == editableFolderState.parent.text }?.label ?: homeLabel
-                    }
-                    replace(0, length, label)
-                },
-                label = stringResource(id = R.string.folder_attr_parent_folder),
-                onClick = { showFolderDialog = true },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(bottom = 16.dp)
-                    .padding(horizontal = 16.dp)
-            )
-        }
-
-        item(key = "folder_save") {
-            Button(
-                onClick = {
-                    if (!editableFolderState.isValid()) {
-                        showFieldErrors = true
-                    } else {
-                        onSaveFolder()
-                    }
-                },
-                content = {
-                    if (isUpdating) {
-                        CircularProgressIndicator(
-                            color = MaterialTheme.colorScheme.primary,
-                            strokeWidth = 2.dp,
-                            modifier = Modifier.size(16.dp)
-                        )
-                    } else {
-                        Text(text = stringResource(id = R.string.action_save))
-                    }
-                },
-                enabled = !isUpdating,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp)
-            )
         }
 
         if (onDeleteFolder != null) {
             item(key = "folder_delete") {
-                if (!isUpdating) {
-                    Button(
-                        onClick = { showDeleteDialog = true },
-                        colors = ButtonDefaults.outlinedButtonColors(
-                            contentColor = MaterialTheme.colorScheme.error
-                        ),
-                        content = {
-                            Text(text = stringResource(id = R.string.action_delete_folder))
-                        },
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(top = 8.dp)
-                            .padding(horizontal = 16.dp)
+                GroupedCard {
+                    CardAction(
+                        text = stringResource(id = R.string.action_delete_folder),
+                        color = MaterialTheme.colorScheme.error,
+                        enabled = !isUpdating,
+                        onClick = { showDeleteDialog = true }
                     )
                 }
             }
         }
-
-        item(key = "bottom_spacer") {
-            Spacer(
-                modifier = Modifier
-                    .windowInsetsBottomHeight(WindowInsets.ime.add(WindowInsets.navigationBars))
-                    .padding(bottom = 16.dp)
-            )
-        }
-
     }
 
     if (showDeleteDialog) {
@@ -311,6 +223,7 @@ fun FolderEditPreview() {
                 editableFolderState = rememberEditableFolderState(),
                 folders = listOf(),
                 isUpdating = false,
+                title = stringResource(R.string.screen_new_folder),
                 onSaveFolder = { },
                 onDeleteFolder = { },
             )

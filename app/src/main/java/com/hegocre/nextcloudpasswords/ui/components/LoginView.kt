@@ -1,5 +1,6 @@
 package com.hegocre.nextcloudpasswords.ui.components
 
+import androidx.compose.foundation.layout.size
 import android.Manifest
 import android.annotation.SuppressLint
 import android.app.Activity
@@ -205,14 +206,10 @@ fun LoginCard(
             modifier = Modifier
                 .padding(all = 20.dp)
         ) {
-            Image(
+            AppLogo(
                 modifier = Modifier
-                    .height(70.dp)
-                    .width(70.dp)
-                    .clip(CircleShape)
-                    .align(Alignment.CenterHorizontally),
-                painter = painterResource(id = R.drawable.app_icon),
-                contentDescription = stringResource(id = R.string.app_name)
+                    .size(76.dp)
+                    .align(Alignment.CenterHorizontally)
             )
 
             OutlinedTextFieldWithCaption(

@@ -1,5 +1,17 @@
 package com.hegocre.nextcloudpasswords.ui.components
 
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.material3.rememberTopAppBarState
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.res.stringResource
+import com.hegocre.nextcloudpasswords.R
+import com.hegocre.nextcloudpasswords.ui.theme.groupedBackground
+import com.hegocre.nextcloudpasswords.ui.theme.groupedCard
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -37,23 +49,52 @@ fun PreferencesCategory(
     title: @Composable () -> Unit,
     content: @Composable () -> Unit
 ) {
-    Column {
-        Column(
-            modifier = Modifier.padding(bottom = 18.dp)
+    Column(modifier = Modifier.padding(horizontal = 16.dp).padding(bottom = 24.dp)) {
+        CompositionLocalProvider(
+            LocalContentColor provides MaterialTheme.colorScheme.onSurfaceVariant,
+            LocalTextStyle provides MaterialTheme.typography.titleSmall
         ) {
-            CompositionLocalProvider(
-                LocalContentColor provides MaterialTheme.colorScheme.primary,
-                LocalTextStyle provides MaterialTheme.typography.labelSmall.copy(fontSize = 14.sp)
-            ) {
-                Box(modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
-                    title()
-                }
+            Box(modifier = Modifier.padding(start = 16.dp, bottom = 8.dp)) {
+                title()
             }
-
-            content()
+        }
+        Surface(
+            shape = RoundedCornerShape(24.dp),
+            color = MaterialTheme.colorScheme.groupedCard,
+            contentColor = MaterialTheme.colorScheme.onSurface
+        ) {
+            Column(modifier = Modifier.padding(vertical = 4.dp)) { content() }
         }
     }
+}
 
+/** A page with a round back button and a large title that slides away, for settings and the like. */
+@Composable
+fun GroupedPage(
+    title: String,
+    onBack: () -> Unit,
+    content: @Composable (innerPadding: PaddingValues) -> Unit
+) {
+    val scrollBehavior = TopAppBarDefaults.enterAlwaysScrollBehavior(rememberTopAppBarState())
+    Scaffold(
+        topBar = {
+            NCPTopBar(
+                title = title,
+                scrollBehavior = scrollBehavior,
+                containerColor = MaterialTheme.colorScheme.groupedBackground,
+                navigationButton = {
+                    RoundButton(
+                        icon = Icons.AutoMirrored.Filled.ArrowBack,
+                        contentDescription = stringResource(id = R.string.navigation_back),
+                        onClick = onBack
+                    )
+                }
+            )
+        },
+        containerColor = MaterialTheme.colorScheme.groupedBackground,
+        modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
+        content = content
+    )
 }
 
 @Composable

@@ -1,5 +1,9 @@
 package com.hegocre.nextcloudpasswords.ui.components
 
+import android.text.format.DateUtils
+import androidx.compose.ui.text.style.TextAlign
+import android.os.SystemClock
+import androidx.compose.runtime.mutableLongStateOf
 import android.app.Activity
 import android.content.Context
 import android.content.ContextWrapper
@@ -135,7 +139,8 @@ fun NCPAppLockWrapper(
 
                     NextcloudPasswordsAppLock(
                         onCheckPasscode = { appLockHelper.checkPasscode(it) },
-                        onCorrectPasscode = { appLockHelper.disableLock() }
+                        onCorrectPasscode = { appLockHelper.disableLock() },
+                        retryAt = appLockHelper.retryAt.collectAsState().value
                     )
                 }
             }
@@ -146,13 +151,26 @@ fun NCPAppLockWrapper(
 @Composable
 fun NextcloudPasswordsAppLock(
     onCheckPasscode: (String) -> Deferred<Boolean>,
-    onCorrectPasscode: () -> Unit
+    onCorrectPasscode: () -> Unit,
+    retryAt: Long = 0L
 ) {
     val isPreview = LocalInspectionMode.current
 
-    val (inputPassword, setInputPassword) = rememberSaveable {
+    val (inputPassword, storeInputPassword) = rememberSaveable {
         mutableStateOf("")
     }
+
+    var secondsToWait by remember { mutableLongStateOf(0L) }
+    LaunchedEffect(retryAt) {
+        while (true) {
+            val remaining = retryAt - SystemClock.elapsedRealtime()
+            secondsToWait = (remaining.coerceAtLeast(0L) + 999) / 1000
+            if (remaining <= 0) break
+            storeInputPassword("")
+            delay(remaining.coerceAtMost(1000L).milliseconds)
+        }
+    }
+    val setInputPassword: (String) -> Unit = { if (secondsToWait == 0L) storeInputPassword(it) }
 
     val context = LocalContext.current
     val hasBiometricAppLock by if (isPreview) remember { mutableStateOf(true) }
@@ -228,6 +246,7 @@ fun NextcloudPasswordsAppLock(
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
                         PasscodeIndicator(
                             inputPassword = inputPassword,
+                            secondsToWait = secondsToWait,
                         )
 
                         val spacerPadding = minOf((screenHeight() * 0.04).roundToInt(), 170)
@@ -258,6 +277,7 @@ fun NextcloudPasswordsAppLock(
                         ) {
                             PasscodeIndicator(
                                 inputPassword = inputPassword,
+                                secondsToWait = secondsToWait,
                             )
                         }
 
@@ -292,9 +312,22 @@ fun NextcloudPasswordsAppLock(
 @Composable
 fun PasscodeIndicator(
     inputPassword: String,
+    secondsToWait: Long = 0L
 ) {
     Column(modifier = Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-        Text(stringResource(id = R.string.app_lock_input_passcode))
+        if (secondsToWait > 0) {
+            Text(
+                text = stringResource(
+                    id = R.string.error_app_lock_too_many_attempts,
+                    DateUtils.formatElapsedTime(secondsToWait)
+                ),
+                color = MaterialTheme.colorScheme.error,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.padding(horizontal = 16.dp)
+            )
+        } else {
+            Text(stringResource(id = R.string.app_lock_input_passcode))
+        }
 
         val spacerPadding = minOf((screenHeight() * 0.1).roundToInt(), 170)
         Spacer(modifier = Modifier.height(spacerPadding.dp))

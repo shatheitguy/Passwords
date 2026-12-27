@@ -1,5 +1,6 @@
 package com.hegocre.nextcloudpasswords.ui.activities
 
+import com.hegocre.nextcloudpasswords.utils.common.hideFromScreenshots
 import android.os.Bundle
 import androidx.activity.compose.setContent
 import androidx.fragment.app.FragmentActivity
@@ -12,6 +13,7 @@ class SettingsActivity : FragmentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
+        hideFromScreenshots()
         enableEdgeToEdgeWithoutNavigationBarScrim()
 
         setContent {

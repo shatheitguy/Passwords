@@ -1,5 +1,10 @@
 package com.hegocre.nextcloudpasswords.utils.security
 
+import android.os.SystemClock
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.seconds
 import android.content.Context
 import com.hegocre.nextcloudpasswords.preferences.PreferencesManager
 import kotlinx.coroutines.CoroutineScope
@@ -28,10 +33,33 @@ class AppLockHelper private constructor(context: Context) {
 
     private var lastResetTime = 0L
 
+    // Counted from when the app starts, so neither restarting it nor changing the clock helps
+    private val _retryAt = MutableStateFlow(
+        SystemClock.elapsedRealtime() + lockoutAfter(preferencesManager.getFailedPasscodeAttempts()).inWholeMilliseconds
+    )
+
+    /** When a passcode can be entered again, in [SystemClock.elapsedRealtime]. */
+    val retryAt: StateFlow<Long>
+        get() = _retryAt.asStateFlow()
+
+    private val passcodeMutex = Mutex()
+
+    /** Called with every added digit, so only entries as long as the passcode count as attempts. */
     fun checkPasscode(passcode: String): Deferred<Boolean> {
         return scope.async(Dispatchers.Default) {
-            val correctPasscode = preferencesManager.getAppLockPasscode() ?: return@async false
-            passcode == correctPasscode
+            passcodeMutex.withLock {
+                val correctPasscode = preferencesManager.getAppLockPasscode() ?: return@async false
+                if (passcode.length != correctPasscode.length) return@async false
+                if (SystemClock.elapsedRealtime() < _retryAt.value) return@async false
+
+                val isCorrect = passcode == correctPasscode
+                val failedAttempts =
+                    if (isCorrect) 0 else preferencesManager.getFailedPasscodeAttempts() + 1
+                preferencesManager.setFailedPasscodeAttempts(failedAttempts)
+                _retryAt.value =
+                    SystemClock.elapsedRealtime() + lockoutAfter(failedAttempts).inWholeMilliseconds
+                isCorrect
+            }
         }
     }
 
@@ -61,6 +89,12 @@ class AppLockHelper private constructor(context: Context) {
     }
 
     companion object {
+        /** How long to wait after a number of wrong passcodes in a row. */
+        fun lockoutAfter(failedAttempts: Int): Duration = when {
+            failedAttempts < 5 -> Duration.ZERO
+            else -> (30.seconds * (1 shl (failedAttempts - 5).coerceAtMost(10))).coerceAtMost(15.minutes)
+        }
+
         private var instance: AppLockHelper? = null
 
         fun getInstance(context: Context): AppLockHelper {

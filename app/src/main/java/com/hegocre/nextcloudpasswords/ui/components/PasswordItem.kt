@@ -1,7 +1,42 @@
 package com.hegocre.nextcloudpasswords.ui.components
 
-import android.content.ActivityNotFoundException
-import android.webkit.URLUtil
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.outlined.Edit
+import androidx.compose.material.icons.outlined.Explore
+import androidx.compose.material.icons.outlined.StarOutline
+import androidx.compose.material.icons.outlined.Visibility
+import androidx.compose.material.icons.outlined.VisibilityOff
+import androidx.compose.material3.LocalContentColor
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import com.hegocre.nextcloudpasswords.api.Server
+import com.hegocre.nextcloudpasswords.preferences.PreferencesManager
+import com.hegocre.nextcloudpasswords.ui.theme.groupedBackground
+import com.hegocre.nextcloudpasswords.ui.theme.raisedControl
+import com.hegocre.nextcloudpasswords.utils.common.openUrl
+import com.hegocre.nextcloudpasswords.utils.common.openableUrl
+import java.text.DateFormat
+import java.util.Date
+import com.hegocre.nextcloudpasswords.data.password.toUpdatedPassword
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
@@ -13,47 +48,24 @@ import androidx.compose.animation.expandHorizontally
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkHorizontally
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.text.InlineTextContent
-import androidx.compose.foundation.text.appendInlineContent
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Autorenew
 import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.filled.RestoreFromTrash
 import androidx.compose.material.icons.filled.Star
-import androidx.compose.material.icons.twotone.AccountCircle
-import androidx.compose.material.icons.twotone.AlternateEmail
-import androidx.compose.material.icons.twotone.ContentCopy
-import androidx.compose.material.icons.twotone.Info
-import androidx.compose.material.icons.twotone.Link
-import androidx.compose.material.icons.twotone.Password
-import androidx.compose.material.icons.twotone.Shield
-import androidx.compose.material.icons.twotone.Timelapse
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.ListItem
-import androidx.compose.material3.ListItemDefaults
-import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.SheetState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.adaptive.currentWindowAdaptiveInfoV2
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -69,15 +81,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.Placeholder
-import androidx.compose.ui.text.PlaceholderVerticalAlign
-import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavHostController
@@ -91,7 +98,6 @@ import com.hegocre.nextcloudpasswords.data.password.UpdatedPassword
 import com.hegocre.nextcloudpasswords.ui.NCPScreen
 import com.hegocre.nextcloudpasswords.ui.components.markdown.MDDocument
 import com.hegocre.nextcloudpasswords.ui.theme.NextcloudPasswordsTheme
-import com.hegocre.nextcloudpasswords.ui.theme.favoriteColor
 import com.hegocre.nextcloudpasswords.ui.viewmodels.PasswordsViewModel
 import com.hegocre.nextcloudpasswords.data.otp.OTP
 import com.hegocre.nextcloudpasswords.data.otp.OTP.Companion.formatOtp
@@ -103,72 +109,52 @@ import org.commonmark.node.Document
 import org.commonmark.parser.Parser
 import kotlin.time.Duration.Companion.milliseconds
 
-@OptIn(ExperimentalMaterial3Api::class)
+/** Shows the opened password in a pane next to the list, when there is room for it. */
 @Composable
 fun PasswordDetailsHost(
-    passwordsViewModel: PasswordsViewModel,
-    keychain: CSEv1Keychain?,
-    sessionOpen: Boolean,
-    navController: NavHostController,
-    currentScreen: NCPScreen,
+    placement: PasswordDetailsPlacement,
     onDismiss: () -> Unit,
-    modalSheetState: SheetState
+    content: @Composable () -> Unit
 ) {
-    val visiblePassword by passwordsViewModel.visiblePassword.collectAsState()
-
-    val detailsPlacement = passwordDetailsPlacement(
-        windowSizeClass = currentWindowAdaptiveInfoV2().windowSizeClass,
-        currentScreen = currentScreen,
-        hasVisiblePassword = visiblePassword != null,
-    )
-
-    val coroutineScope = rememberCoroutineScope()
-
-    BackHandler(enabled = detailsPlacement == PasswordDetailsPlacement.SidePane) {
-        onDismiss()
-    }
+    BackHandler(enabled = placement == PasswordDetailsPlacement.SidePane, onBack = onDismiss)
 
     AnimatedVisibility(
-        visible = detailsPlacement == PasswordDetailsPlacement.SidePane,
+        visible = placement == PasswordDetailsPlacement.SidePane,
         enter = expandHorizontally() + fadeIn(),
         exit = shrinkHorizontally() + fadeOut()
     ) {
-        PasswordDetailPane(onClose = onDismiss) { contentModifier ->
-            PasswordDetailsContent(
-                passwordsViewModel = passwordsViewModel,
-                keychain = keychain,
-                sessionOpen = sessionOpen,
-                navController = navController,
-                visiblePassword = visiblePassword,
-                onDismiss = onDismiss,
-                modifier = contentModifier
-            )
-        }
+        PasswordDetailPane(content = content)
     }
+}
 
-    if (detailsPlacement == PasswordDetailsPlacement.BottomSheet) {
-        ModalBottomSheet(
-            onDismissRequest = onDismiss,
-            contentWindowInsets = { WindowInsets.navigationBars },
-            sheetState = modalSheetState
+/** Shows the opened password on a page above everything else, on phones. */
+@Composable
+fun PasswordDetailsPage(
+    placement: PasswordDetailsPlacement,
+    onDismiss: () -> Unit,
+    content: @Composable () -> Unit
+) {
+    BackHandler(enabled = placement == PasswordDetailsPlacement.FullPage, onBack = onDismiss)
+
+    AnimatedVisibility(
+        visible = placement == PasswordDetailsPlacement.FullPage,
+        enter = slideInHorizontally { it } + fadeIn(),
+        exit = slideOutHorizontally { it } + fadeOut()
+    ) {
+        Surface(
+            color = MaterialTheme.colorScheme.groupedBackground,
+            modifier = Modifier
+                .fillMaxSize()
+                // Touches that miss a control must not reach the list behind the page
+                .pointerInput(Unit) { detectTapGestures { } }
         ) {
-            PasswordDetailsContent(
-                passwordsViewModel = passwordsViewModel,
-                keychain = keychain,
-                sessionOpen = sessionOpen,
-                navController = navController,
-                visiblePassword = visiblePassword,
-                onDismiss = {
-                    coroutineScope.launch {
-                        modalSheetState.hide()
-                    }.invokeOnCompletion {
-                        if (!modalSheetState.isVisible) {
-                            onDismiss()
-                        }
-                    }
-                },
-                modifier = Modifier.padding(bottom = 16.dp)
-            )
+            Box(
+                modifier = Modifier.windowInsetsPadding(
+                    WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)
+                )
+            ) {
+                content()
+            }
         }
     }
 }
@@ -181,6 +167,7 @@ fun PasswordDetailsContent(
     navController: NavHostController,
     visiblePassword: String?,
     onDismiss: () -> Unit,
+    isPage: Boolean,
     modifier: Modifier = Modifier
 ) {
     val passwordsDecryptionState by passwordsViewModel.passwords.collectAsState()
@@ -223,10 +210,16 @@ fun PasswordDetailsContent(
     val deletePasswordErrorText = stringResource(R.string.error_could_not_delete_password)
     val restorePasswordErrorText = stringResource(R.string.error_could_not_restore_password)
 
+    val shouldShowIcon by PreferencesManager.getInstance(context).getShowIcons()
+        .collectAsState(initial = true)
+
     // The details remember state per password, so a pane reused for another one must start fresh
     key(foundPassword.id) {
         PasswordItemContent(
             password = foundPassword,
+            onClose = onDismiss,
+            isPage = isPage,
+            getFaviconServiceRequest = if (shouldShowIcon) passwordsViewModel::getFaviconServiceRequest else null,
             passwordFolderPath = passwordFolderPath,
             onEditPassword = if (sessionOpen) {
                 {
@@ -293,23 +286,13 @@ fun PasswordItemContent(
     onDeletePassword: (() -> Unit)?,
     onRestorePassword: (() -> Unit)?,
     updatePassword: (updatedPassword: UpdatedPassword, shouldEncrypt: Boolean, onSuccess: () -> Unit, onFailure: () -> Unit) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    onClose: () -> Unit = {},
+    isPage: Boolean = true,
+    getFaviconServiceRequest: ((String) -> Pair<String, Server>)? = null
 ) {
     val context = LocalContext.current
-    val copiedText = stringResource(R.string.copied)
-
     val uriHandler = LocalUriHandler.current
-
-    val folderPath = remember(passwordFolderPath) {
-        buildAnnotatedString {
-            appendInlineContent("folder")
-            append(" ")
-            passwordFolderPath.reversed().forEachIndexed { index, folderName ->
-                if (index != 0) append(" /")
-                append(" $folderName")
-            }
-        }
-    }
 
     val customFields = remember(password.customFields) {
         try {
@@ -326,504 +309,182 @@ fun PasswordItemContent(
     var showRestorePasswordDialog by rememberSaveable { mutableStateOf(false) }
     var showPermanentlyDeletePasswordDialog by rememberSaveable { mutableStateOf(false) }
 
-    Column(modifier = modifier) {
+    Column(modifier = modifier.fillMaxSize()) {
         Row(
+            verticalAlignment = CenterVertically,
             modifier = Modifier
-                .padding(bottom = 4.dp)
-                .padding(horizontal = 16.dp),
-            verticalAlignment = CenterVertically
+                .fillMaxWidth()
+                .height(56.dp)
+                .padding(horizontal = 16.dp)
         ) {
-            val favoriteInlineContent = mapOf(
-                Pair(
-                    "favorite",
-                    InlineTextContent(
-                        placeholder = Placeholder(
-                            width = LocalTextStyle.current.fontSize,
-                            height = LocalTextStyle.current.fontSize,
-                            placeholderVerticalAlign = PlaceholderVerticalAlign.Center
-                        )
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.Star,
-                            contentDescription = stringResource(
-                                id = R.string.password_attr_favorite
-                            ),
-                            tint = MaterialTheme.colorScheme.favoriteColor
-                        )
-                    }
-                )
+            RoundButton(
+                icon = if (isPage) Icons.AutoMirrored.Filled.ArrowBack else Icons.Filled.Close,
+                contentDescription = stringResource(
+                    if (isPage) R.string.navigation_back else R.string.action_close_password_details
+                ),
+                onClick = onClose
             )
-            Text(
-                text = buildAnnotatedString {
-                    append(password.label)
-                    if (password.favorite) {
-                        append(" ")
-                        appendInlineContent("favorite")
-                    }
-                },
-                inlineContent = favoriteInlineContent,
-                style = MaterialTheme.typography.headlineMedium,
-                modifier = Modifier
-                    .padding(bottom = 2.dp)
-                    .weight(1f)
-            )
-            if (password.editable) {
-                if (password.trashed) {
-                    onRestorePassword?.let {
-                        IconButton(onClick = { showRestorePasswordDialog = true }) {
-                            Icon(
-                                imageVector = Icons.Default.RestoreFromTrash,
-                                contentDescription = stringResource(id = R.string.restore_password),
-                            )
-                        }
-                    }
-
-                    onDeletePassword?.let {
-                        IconButton(onClick = { showPermanentlyDeletePasswordDialog = true }) {
-                            Icon(
-                                imageVector = Icons.Default.Delete,
-                                contentDescription = stringResource(id = R.string.permanently_delete_password),
-                            )
-                        }
-                    }
-                } else {
-                    onEditPassword?.let {
-                        IconButton(onClick = it) {
-                            Icon(
-                                imageVector = Icons.Default.Edit,
-                                contentDescription = stringResource(id = R.string.action_edit_password),
-                            )
-                        }
-                    }
-                }
-            }
+            Spacer(modifier = Modifier.weight(1f))
+            SecurityStatusIcon(password, Modifier.size(32.dp))
         }
-        LazyColumn {
-            item(key = "${password.id}_path") {
-                val folderInlineContent = mapOf(
-                    Pair(
-                        "folder",
-                        InlineTextContent(
-                            placeholder = Placeholder(
-                                width = LocalTextStyle.current.fontSize,
-                                height = LocalTextStyle.current.fontSize,
-                                placeholderVerticalAlign = PlaceholderVerticalAlign.Center
-                            )
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.Folder,
-                                contentDescription = stringResource(
-                                    id = R.string.folder
-                                ),
-                                tint = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
-                    )
-                )
-                Text(
-                    text = folderPath,
-                    inlineContent = folderInlineContent,
-                    modifier = Modifier
-                        .padding(bottom = 16.dp)
-                        .padding(horizontal = 16.dp)
-                )
-            }
-
-            if (password.username.isNotBlank()) {
-                item(key = "${password.id}_username") {
-                    val usernameLabel = stringResource(id = R.string.password_attr_username)
-
-                    PasswordTextField(
-                        text = password.username,
-                        label = usernameLabel,
-                        icon = {
-                            Icon(
-                                imageVector = Icons.TwoTone.AccountCircle,
-                                contentDescription = stringResource(id = R.string.password_attr_username)
-                            )
-                        },
-                        trailingIcon = {
-                            IconButton(onClick = {
-                                context.copyToClipboard(password.username)
-                                Toast.makeText(
-                                    context,
-                                    String.format(copiedText, usernameLabel),
-                                    Toast.LENGTH_SHORT
-                                ).show()
-                            }) {
-                                Icon(
-                                    imageVector = Icons.TwoTone.ContentCopy,
-                                    contentDescription = stringResource(id = R.string.action_copy_value)
-                                )
-                            }
-                        }
-                    )
-                }
-            }
-
-            item(key = "${password.id}_password") {
-                var showPassword by rememberSaveable { mutableStateOf(false) }
-
-                val passwordLabel = stringResource(id = R.string.password_attr_password)
-
-                PasswordTextField(
-                    text = if (showPassword) password.password else '\u2022'.toString().repeat(password.password.length),
-                    label = passwordLabel,
-                    icon = {
-                        Icon(
-                            imageVector = Icons.TwoTone.Password,
-                            contentDescription = stringResource(id = R.string.password_attr_password)
-                        )
-                    },
-                    trailingIcon = {
-                        IconButton(onClick = {
-                            context.copyToClipboard(password.password, isSensitive = true)
-                            Toast.makeText(
-                                context,
-                                String.format(copiedText, passwordLabel),
-                                Toast.LENGTH_SHORT
-                            ).show()
-                        }) {
-                            Icon(
-                                imageVector = Icons.TwoTone.ContentCopy,
-                                contentDescription = stringResource(id = R.string.action_copy_value)
-                            )
-                        }
-                    },
-                    onClickText = { showPassword = !showPassword },
-                    fontFamily = FontFamily(Font(R.font.dejavu_sans_mono))
-                )
-            }
-
-            val customFieldOtp = customFields.find { it.label == OTP.CUSTOM_FIELD_LABEL }
-            customFieldOtp?.let { otpField ->
-                item(key = "${password.id}_otp") {
-                    var otp by remember(otpField) {
-                        mutableStateOf(
-                            try {
-                                Json.decodeFromString<OTP>(otpField.value)
-                            } catch (_: Exception) {
-                                null
-                            }
-                        )
-                    }
-
-                    otp?.let { otpNotNull ->
-                        var currentOtp by remember(otpNotNull) {
-                            mutableStateOf(runCatching { otpNotNull.getCurrent() }.getOrElse { Pair(null, null) })
-                        }
-                        currentOtp.first?.let { code ->
-                            val progress = remember { Animatable(0f) }
-                            var waitingForNewRevision by remember(password.id) { mutableStateOf(false) }
-                            var initialRevision by remember(password.id) { mutableStateOf(password.revision) }
-
-                            LaunchedEffect(password.revision) {
-                                if (password.revision != initialRevision) {
-                                    waitingForNewRevision = false
-                                    initialRevision = password.revision
-                                }
-                            }
-
-                            val resources = LocalResources.current
-
-                            PasswordOtpField(
-                                otp = code,
-                                label = stringResource(R.string.otp_title),
-                                progress = progress,
-                                isSyncing = waitingForNewRevision,
-                                onGenerateNext = if (!waitingForNewRevision && currentOtp.second == null && otpNotNull.type == OTP.Companion.Type.HOTP) {
-                                    {
-                                        waitingForNewRevision = true
-                                        initialRevision = password.revision
-                                        val newOtp = otpNotNull.getNext()
-                                        otp = newOtp
-
-                                        if (password.editable) {
-                                            customFields.indexOfFirst { it.label == OTP.CUSTOM_FIELD_LABEL }.let { otpIndex ->
-                                                if (otpIndex != -1) {
-                                                    val newCustomFields = customFields.toMutableList()
-                                                    newCustomFields[otpIndex] = CustomField(
-                                                        label = OTP.CUSTOM_FIELD_LABEL,
-                                                        type = CustomField.TYPE_DATA,
-                                                        value = Json.encodeToString(newOtp),
-                                                    )
-                                                    val encodedCustomFields = Json.encodeToString(newCustomFields)
-
-                                                    val updatedPassword = UpdatedPassword(
-                                                        id = password.id,
-                                                        revision = password.revision,
-                                                        password = password.password,
-                                                        label = password.label,
-                                                        username = password.username,
-                                                        url = password.url,
-                                                        notes = password.notes,
-                                                        customFields = encodedCustomFields,
-                                                        hash = password.hash,
-                                                        cseType = "none",
-                                                        cseKey = "",
-                                                        folder = password.folder,
-                                                        edited = password.edited,
-                                                        hidden = password.hidden,
-                                                        favorite = password.favorite
-                                                    )
-
-                                                    updatePassword(
-                                                        updatedPassword,
-                                                        password.cseType == "CSEv1r1",
-                                                        {},
-                                                        {
-                                                            waitingForNewRevision = false
-                                                            Toast.makeText(
-                                                                context,
-                                                                resources.getString(R.string.error_could_not_sync_counter),
-                                                                Toast.LENGTH_LONG
-                                                            ).show()
-                                                        }
-                                                    )
-                                                } else {
-                                                    waitingForNewRevision = false
-                                                }
-                                            }
-                                        } else {
-                                            waitingForNewRevision = false
-                                        }
-                                    }
-                                } else null
-                            )
-
-                            currentOtp.second?.let { endTimeInMillis ->
-                                if (otpNotNull.type == OTP.Companion.Type.TOTP) {
-                                    LaunchedEffect(endTimeInMillis) {
-                                        val totalMillis = otpNotNull.period * 1000f
-                                        val remaining = endTimeInMillis - System.currentTimeMillis()
-
-                                        if (remaining > 0L && totalMillis > 0f) {
-                                            progress.snapTo((remaining / totalMillis).coerceIn(0f, 1f))
-                                            progress.animateTo(
-                                                targetValue = 0f,
-                                                animationSpec = tween(
-                                                    durationMillis = remaining.toInt(),
-                                                    easing = LinearEasing
-                                                )
-                                            )
-                                        } else {
-                                            progress.snapTo(0f)
-                                        }
-                                    }
-
-                                    LaunchedEffect(endTimeInMillis) {
-                                        val remaining = endTimeInMillis - System.currentTimeMillis()
-                                        if (remaining > 0L) {
-                                            delay(remaining.milliseconds)
-                                        }
-                                        currentOtp = otpNotNull.getCurrent()
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-
-            if (password.url.isNotBlank()) {
-                item(key = "${password.id}_url") {
-                    val urlLabel = stringResource(id = R.string.password_attr_url)
-
-                    PasswordTextField(
-                        text = password.url,
-                        label = urlLabel,
-                        icon = {
-                            Icon(
-                                imageVector = Icons.TwoTone.Link,
-                                contentDescription = stringResource(id = R.string.password_attr_url)
-                            )
-                        },
-                        trailingIcon = {
-                            IconButton(onClick = {
-                                context.copyToClipboard(password.url)
-                                Toast.makeText(
-                                    context,
-                                    String.format(copiedText, urlLabel),
-                                    Toast.LENGTH_SHORT
-                                ).show()
-                            }) {
-                                Icon(
-                                    imageVector = Icons.TwoTone.ContentCopy,
-                                    contentDescription = stringResource(id = R.string.action_copy_value)
-                                )
-                            }
-                        },
-                        onClickText = if (URLUtil.isValidUrl(password.url)) {
-                            {
-                                try {
-                                    uriHandler.openUri(password.url)
-                                } catch (_: ActivityNotFoundException) {
-                                    Toast.makeText(
-                                        context,
-                                        R.string.error_could_not_open_url,
-                                        Toast.LENGTH_LONG
-                                    ).show()
-                                }
-                            }
-                        } else if (URLUtil.isValidUrl("https://${password.url}")) {
-                            {
-                                try {
-                                    uriHandler.openUri("https://${password.url}")
-                                } catch (_: ActivityNotFoundException) {
-                                    Toast.makeText(
-                                        context,
-                                        R.string.error_could_not_open_url,
-                                        Toast.LENGTH_LONG
-                                    ).show()
-                                }
-                            }
-                        } else null
-                    )
-                }
-            }
-
-            val customFieldsNoOtp = customFields.filterNot { it.label == OTP.CUSTOM_FIELD_LABEL }
-            if (customFieldsNoOtp.isNotEmpty()) {
-                itemsIndexed(
-                    items = customFieldsNoOtp,
-                    key = { index, field -> "${index}_${password.id}_${field.label}" }) {_, customField ->
-                    when (customField.type) {
-                        CustomField.TYPE_TEXT, CustomField.TYPE_EMAIL -> {
-                            PasswordTextField(
-                                text = customField.value,
-                                label = customField.label,
-                                icon = {
-                                    if (customField.type == CustomField.TYPE_TEXT) {
-                                        Icon(
-                                            imageVector = Icons.TwoTone.Info,
-                                            contentDescription = stringResource(id = R.string.custom_field_type_text)
-                                        )
-                                    } else {
-                                        Icon(
-                                            imageVector = Icons.TwoTone.AlternateEmail,
-                                            contentDescription = stringResource(id = R.string.custom_field_type_email)
-                                        )
-                                    }
-                                },
-                                trailingIcon = {
-                                    IconButton(onClick = {
-                                        context.copyToClipboard(customField.value, isSensitive = customField.isSensitive)
-                                        Toast.makeText(
-                                            context,
-                                            String.format(copiedText, customField.label),
-                                            Toast.LENGTH_SHORT
-                                        ).show()
-                                    }) {
-                                        Icon(
-                                            imageVector = Icons.TwoTone.ContentCopy,
-                                            contentDescription = stringResource(id = R.string.action_copy_value)
-                                        )
-                                    }
-                                }
-                            )
-                        }
-
-                        CustomField.TYPE_SECRET -> {
-                            var showSecret by rememberSaveable { mutableStateOf(false) }
-
-                            PasswordTextField(
-                                text = if (showSecret) customField.value else
-                                    '\u2022'.toString().repeat(customField.value.length),
-                                label = customField.label,
-                                icon = {
-                                    Icon(
-                                        imageVector = Icons.TwoTone.Shield,
-                                        contentDescription = stringResource(id = R.string.custom_field_type_secret)
-                                    )
-                                },
-                                trailingIcon = {
-                                    IconButton(onClick = {
-                                        context.copyToClipboard(customField.value, isSensitive = customField.isSensitive)
-                                        Toast.makeText(
-                                            context,
-                                            String.format(copiedText, customField.label),
-                                            Toast.LENGTH_SHORT
-                                        ).show()
-                                    }) {
-                                        Icon(
-                                            imageVector = Icons.TwoTone.ContentCopy,
-                                            contentDescription = stringResource(id = R.string.action_copy_value)
-                                        )
-                                    }
-                                },
-
-                                onClickText = { showSecret = !showSecret },
-                                fontFamily = FontFamily(Font(R.font.dejavu_sans_mono))
-                            )
-                        }
-
-                        CustomField.TYPE_URL -> {
-                            PasswordTextField(
-                                text = customField.value,
-                                label = customField.label,
-                                icon = {
-                                    Icon(
-                                        imageVector = Icons.TwoTone.Link,
-                                        contentDescription = stringResource(id = R.string.password_attr_url)
-                                    )
-                                },
-                                trailingIcon = {
-                                    IconButton(onClick = {
-                                        context.copyToClipboard(customField.value, isSensitive = customField.isSensitive)
-                                        Toast.makeText(
-                                            context,
-                                            String.format(copiedText, customField.label),
-                                            Toast.LENGTH_SHORT
-                                        ).show()
-                                    }) {
-                                        Icon(
-                                            imageVector = Icons.TwoTone.ContentCopy,
-                                            contentDescription = stringResource(id = R.string.action_copy_value)
-                                        )
-                                    }
-                                },
-                                onClickText = if (URLUtil.isValidUrl(customField.value)) {
-                                    {
-                                        try {
-                                            uriHandler.openUri(customField.value)
-                                        } catch (_: ActivityNotFoundException) {
-                                            Toast.makeText(
-                                                context,
-                                                R.string.error_could_not_open_url,
-                                                Toast.LENGTH_LONG
-                                            ).show()
-                                        }
-                                    }
-                                } else if (URLUtil.isValidUrl("https://${customField.value}")) {
-                                    {
-                                        try {
-                                            uriHandler.openUri("https://${customField.value}")
-                                        } catch (_: ActivityNotFoundException) {
-                                            Toast.makeText(
-                                                context,
-                                                R.string.error_could_not_open_url,
-                                                Toast.LENGTH_LONG
-                                            ).show()
-                                        }
-                                    }
-                                } else null
-                            )
-                        }
-                    }
-                }
-            }
-
-            if (password.notes.isNotBlank()) {
-                item(key = "${password.id}_notes") {
-                    val notesLabel = stringResource(id = R.string.password_attr_notes)
-
-                    PasswordMarkdownField(
-                        markdown = password.notes.replace("\n", "\n\n"),
+        Box(modifier = Modifier.weight(1f)) {
+            LazyColumn(modifier = Modifier.fillMaxSize()) {
+                item(key = "${password.id}_header") {
+                    Row(
+                        verticalAlignment = CenterVertically,
                         modifier = Modifier
-                            .padding(top = 8.dp)
-                            .padding(horizontal = 4.dp),
-                        label = notesLabel
-                    )
+                            .fillMaxWidth()
+                            .padding(horizontal = 24.dp, vertical = 20.dp)
+                    ) {
+                        getFaviconServiceRequest?.let {
+                            SiteIcon(password, it, Modifier.padding(end = 20.dp).size(68.dp))
+                        }
+                        Text(
+                            text = password.label,
+                            style = MaterialTheme.typography.headlineMedium,
+                            fontWeight = FontWeight.Bold,
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
+                }
+
+                if (password.url.isNotBlank()) {
+                    item(key = "${password.id}_url") {
+                        val openableUrl = remember(password.url) { openableUrl(password.url) }
+                        GroupedCard {
+                            CopyableField(
+                                label = stringResource(id = R.string.password_attr_url),
+                                text = password.url,
+                                trailing = openableUrl?.let { url ->
+                                    {
+                                        FieldButton(
+                                            icon = Icons.Outlined.Explore,
+                                            contentDescription = stringResource(R.string.action_open_url),
+                                            onClick = { context.openUrl(url, uriHandler) }
+                                        )
+                                    }
+                                }
+                            )
+                        }
+                    }
+                }
+
+                item(key = "${password.id}_account") {
+                    GroupedCard(title = stringResource(R.string.password_section_account)) {
+                        if (password.username.isNotBlank()) {
+                            CopyableField(
+                                label = stringResource(id = R.string.password_attr_username),
+                                text = password.username
+                            )
+                            CardDivider()
+                        }
+                        SecretField(
+                            label = stringResource(id = R.string.password_attr_password),
+                            text = password.password
+                        )
+                        OtpField(password, customFields, updatePassword)
+                    }
+                }
+
+                val visibleCustomFields = customFields.filterNot {
+                    it.label == OTP.CUSTOM_FIELD_LABEL || it.type == CustomField.TYPE_DATA
+                }
+                if (visibleCustomFields.isNotEmpty()) {
+                    item(key = "${password.id}_custom_fields") {
+                        GroupedCard(title = stringResource(R.string.password_section_custom_fields)) {
+                            visibleCustomFields.forEachIndexed { index, field ->
+                                if (index > 0) CardDivider()
+                                CustomFieldView(field)
+                            }
+                        }
+                    }
+                }
+
+                if (password.notes.isNotBlank()) {
+                    item(key = "${password.id}_notes") {
+                        GroupedCard(title = stringResource(id = R.string.password_attr_notes)) {
+                            PasswordMarkdownField(
+                                markdown = password.notes.replace("\n", "\n\n"),
+                                modifier = Modifier.padding(horizontal = CardContentPadding, vertical = 12.dp)
+                            )
+                        }
+                    }
+                }
+
+                item(key = "${password.id}_metadata") {
+                    GroupedCard(title = stringResource(R.string.password_section_metadata)) {
+                        CardField(label = stringResource(R.string.folder)) {
+                            Text(text = passwordFolderPath.reversed().joinToString(" / "))
+                        }
+                        CardDivider()
+                        CardField(label = stringResource(R.string.password_attr_created)) {
+                            Text(text = formatTimestamp(password.created))
+                        }
+                        CardDivider()
+                        CardField(label = stringResource(R.string.password_attr_updated)) {
+                            Text(text = formatTimestamp(password.updated))
+                        }
+                    }
+                }
+
+                // The last card can be scrolled out from under the floating buttons
+                item(key = "bottom_spacer") {
+                    Spacer(modifier = Modifier.height(72.dp).navigationBarsPadding())
+                }
+            }
+
+            if (password.editable) {
+                FloatingActions(
+                    modifier = Modifier
+                        .align(Alignment.BottomEnd)
+                        .navigationBarsPadding()
+                        .padding(16.dp)
+                ) {
+                    if (password.trashed) {
+                        onRestorePassword?.let {
+                            FieldButton(
+                                icon = Icons.Default.RestoreFromTrash,
+                                contentDescription = stringResource(id = R.string.restore_password),
+                                tint = LocalContentColor.current,
+                                onClick = { showRestorePasswordDialog = true }
+                            )
+                        }
+                        onDeletePassword?.let {
+                            FieldButton(
+                                icon = Icons.Default.Delete,
+                                contentDescription = stringResource(id = R.string.permanently_delete_password),
+                                tint = MaterialTheme.colorScheme.error,
+                                onClick = { showPermanentlyDeletePasswordDialog = true }
+                            )
+                        }
+                    } else {
+                        onEditPassword?.let {
+                            FieldButton(
+                                icon = if (password.favorite) Icons.Filled.Star else Icons.Outlined.StarOutline,
+                                contentDescription = stringResource(R.string.password_attr_favorite),
+                                tint = LocalContentColor.current,
+                                modifier = Modifier.semantics { selected = password.favorite },
+                                onClick = {
+                                    updatePassword(
+                                        password.toUpdatedPassword(favorite = !password.favorite),
+                                        password.cseType == "CSEv1r1",
+                                        {},
+                                        {
+                                            Toast.makeText(
+                                                context, R.string.error_action_failed, Toast.LENGTH_LONG
+                                            ).show()
+                                        }
+                                    )
+                                }
+                            )
+                            FieldButton(
+                                icon = Icons.Outlined.Edit,
+                                contentDescription = stringResource(id = R.string.action_edit_password),
+                                tint = LocalContentColor.current,
+                                onClick = it
+                            )
+                        }
+                    }
                 }
             }
         }
@@ -855,41 +516,187 @@ fun PasswordItemContent(
 }
 
 @Composable
-fun PasswordTextField(
-    text: String,
-    label: String,
+private fun FloatingActions(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
+    Surface(
+        shape = CircleShape,
+        color = MaterialTheme.colorScheme.raisedControl,
+        border = RaisedControlBorder(),
+        shadowElevation = RaisedControlElevation,
+        modifier = modifier
+    ) {
+        Row(modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)) { content() }
+    }
+}
+
+@Composable
+private fun FieldButton(
+    icon: ImageVector,
+    contentDescription: String,
+    onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    icon: @Composable () -> Unit = {},
-    trailingIcon: @Composable () -> Unit = {},
-    onClickText: (() -> Unit)? = null,
-    maxLines: Int? = null,
-    fontFamily: FontFamily? = null,
+    tint: Color = MaterialTheme.colorScheme.primary
 ) {
-    ListItem(
-        content = {
+    IconButton(onClick = onClick, modifier = modifier) {
+        Icon(imageVector = icon, contentDescription = contentDescription, tint = tint)
+    }
+}
+
+/** A field that is copied by tapping it. [copyText] is what to copy, if not the shown [text]. */
+@Composable
+fun CopyableField(
+    label: String,
+    text: String,
+    modifier: Modifier = Modifier,
+    copyText: String = text,
+    isSensitive: Boolean = false,
+    fontFamily: FontFamily? = null,
+    secondaryText: String? = null,
+    trailing: (@Composable () -> Unit)? = null
+) {
+    val context = LocalContext.current
+    val copiedText = stringResource(R.string.copied)
+    CardField(
+        label = label,
+        onClickLabel = stringResource(R.string.action_copy_value),
+        onClick = {
+            context.copyToClipboard(copyText, isSensitive = isSensitive)
+            Toast.makeText(context, String.format(copiedText, label), Toast.LENGTH_SHORT).show()
+        },
+        trailing = trailing,
+        modifier = modifier
+    ) {
+        Text(text = text, fontFamily = fontFamily)
+        secondaryText?.let {
             Text(
-                text = text,
-                maxLines = maxLines ?: Int.MAX_VALUE,
-                overflow = TextOverflow.Ellipsis,
+                text = it,
                 fontFamily = fontFamily,
-                modifier = Modifier
-                    .clickable(
-                        enabled = onClickText != null,
-                        onClick = onClickText ?: {}
-                    ),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(top = 2.dp)
+            )
+        }
+    }
+}
+
+/** A copyable field that stays hidden until its eye button is pressed. */
+@Composable
+fun SecretField(label: String, text: String, modifier: Modifier = Modifier) {
+    var isVisible by rememberSaveable { mutableStateOf(false) }
+    CopyableField(
+        label = label,
+        // A fixed length, so that the length of the secret is not given away
+        text = if (isVisible) text else "\u2022".repeat(12),
+        copyText = text,
+        isSensitive = true,
+        fontFamily = FontFamily(Font(R.font.dejavu_sans_mono)),
+        trailing = {
+            FieldButton(
+                icon = if (isVisible) Icons.Outlined.VisibilityOff else Icons.Outlined.Visibility,
+                contentDescription = stringResource(
+                    if (isVisible) R.string.action_hide_value else R.string.action_show_value
+                ),
+                onClick = { isVisible = !isVisible }
             )
         },
-        overlineContent = {
-            Text(
-                text = label.uppercase(),
-                maxLines = 1
-            )
-        },
-        leadingContent = icon,
-        trailingContent = trailingIcon,
-        colors = ListItemDefaults.colors(containerColor = Color.Transparent),
         modifier = modifier
     )
+}
+
+@Composable
+private fun CustomFieldView(field: CustomField) {
+    if (field.isSensitive) {
+        SecretField(label = field.label, text = field.value)
+        return
+    }
+    val context = LocalContext.current
+    val uriHandler = LocalUriHandler.current
+    val url = if (field.type == CustomField.TYPE_URL) openableUrl(field.value) else null
+    CopyableField(
+        label = field.label,
+        text = field.value,
+        trailing = url?.let {
+            {
+                FieldButton(
+                    icon = Icons.Outlined.Explore,
+                    contentDescription = stringResource(R.string.action_open_url),
+                    onClick = { context.openUrl(it, uriHandler) }
+                )
+            }
+        }
+    )
+}
+
+private fun formatTimestamp(seconds: Int): String =
+    DateFormat.getDateTimeInstance(DateFormat.LONG, DateFormat.SHORT).format(Date(seconds * 1000L))
+
+/** The one-time code of [password], if it has one, with a divider above it. */
+@Composable
+private fun OtpField(
+    password: Password,
+    customFields: List<CustomField>,
+    updatePassword: (updatedPassword: UpdatedPassword, shouldEncrypt: Boolean, onSuccess: () -> Unit, onFailure: () -> Unit) -> Unit
+) {
+    val storedOtp = remember(customFields) {
+        customFields.find { it.label == OTP.CUSTOM_FIELD_LABEL }
+            ?.let { runCatching { Json.decodeFromString<OTP>(it.value) }.getOrNull() }
+    }
+    // Counter based codes move on right away, before the server has the new counter
+    var otp by remember(storedOtp) { mutableStateOf(storedOtp) }
+    val shownOtp = otp ?: return
+    var code by remember(shownOtp) {
+        mutableStateOf(runCatching { shownOtp.getCurrent() }.getOrElse { Pair(null, null) })
+    }
+    val (currentCode, expiresAt) = code
+    if (currentCode == null) return
+
+    val context = LocalContext.current
+    val progress = remember { Animatable(0f) }
+    var revisionBeforeUpdate by remember(password.id) { mutableStateOf<String?>(null) }
+
+    CardDivider()
+    PasswordOtpField(
+        otp = currentCode,
+        label = stringResource(R.string.otp_title),
+        upcomingOtp = remember(code) { runCatching { shownOtp.getUpcoming() }.getOrNull() },
+        progress = progress.takeIf { expiresAt != null },
+        isSyncing = revisionBeforeUpdate == password.revision,
+        onGenerateNext = if (expiresAt == null && password.editable) {
+            {
+                val nextOtp = shownOtp.getNext()
+                val newCustomFields = customFields.map {
+                    if (it.label == OTP.CUSTOM_FIELD_LABEL) {
+                        it.copy(type = CustomField.TYPE_DATA, value = Json.encodeToString(nextOtp))
+                    } else it
+                }
+                revisionBeforeUpdate = password.revision
+                otp = nextOtp
+                updatePassword(
+                    password.toUpdatedPassword(customFields = Json.encodeToString(newCustomFields)),
+                    password.cseType == "CSEv1r1",
+                    {},
+                    {
+                        revisionBeforeUpdate = null
+                        Toast.makeText(
+                            context, R.string.error_could_not_sync_counter, Toast.LENGTH_LONG
+                        ).show()
+                    }
+                )
+            }
+        } else null
+    )
+
+    if (expiresAt != null) {
+        LaunchedEffect(shownOtp, expiresAt) {
+            val remaining = (expiresAt - System.currentTimeMillis()).coerceAtLeast(0L)
+            progress.snapTo((remaining / (shownOtp.period * 1000f)).coerceIn(0f, 1f))
+            progress.animateTo(0f, tween(durationMillis = remaining.toInt(), easing = LinearEasing))
+        }
+        // Not tied to the animation above, which ends at once when animations are turned off
+        LaunchedEffect(shownOtp, expiresAt) {
+            delay((expiresAt - System.currentTimeMillis()).coerceAtLeast(0L).milliseconds + 1.milliseconds)
+            code = shownOtp.getCurrent()
+        }
+    }
 }
 
 @Composable
@@ -900,92 +707,41 @@ fun PasswordOtpField(
     onGenerateNext: (() -> Unit)?,
     modifier: Modifier = Modifier,
     isSyncing: Boolean = false,
-    onClickText: (() -> Unit)? = null,
-    fontFamily: FontFamily? = null,
+    upcomingOtp: String? = null
 ) {
-    ListItem(
-        content = {
-            Text(
-                text = otp.formatOtp(),
-                maxLines = 1,
-                fontFamily = fontFamily,
-                modifier = Modifier
-                    .clickable(
-                        enabled = onClickText != null,
-                        onClick = onClickText ?: {}
-                    ),
-            )
-        },
-        overlineContent = {
-            Text(
-                text = label.uppercase(),
-                maxLines = 1
-            )
-        },
-        leadingContent = {
-            Icon(
-                imageVector = Icons.TwoTone.Timelapse,
-                contentDescription = stringResource(R.string.otp_title)
-            )
-        },
-        trailingContent = {
-            Row {
-                if (isSyncing) {
-                    CircularProgressIndicator(
-                        modifier = Modifier
-                            .align(CenterVertically)
-                            .padding(end = 16.dp)
-                            .width(20.dp)
-                            .height(20.dp),
-                        trackColor = Color.Transparent,
-                        strokeWidth = 2.dp
-                    )
-                } else {
-                    onGenerateNext?.let { onGenerateNext ->
-                        IconButton(onClick = onGenerateNext) {
-                            Icon(
-                                imageVector = Icons.Default.Autorenew,
-                                contentDescription = stringResource(id = R.string.generate_next_otp_hotp)
-                            )
-                        }
-                    }
-                }
+    CopyableField(
+        label = label,
+        text = otp.formatOtp(),
+        copyText = otp,
+        isSensitive = true,
+        fontFamily = FontFamily(Font(R.font.dejavu_sans_mono)),
+        secondaryText = upcomingOtp?.formatOtp(),
+        modifier = modifier,
+        trailing = {
+            when {
+                isSyncing -> CircularProgressIndicator(
+                    modifier = Modifier.padding(horizontal = 14.dp).size(20.dp),
+                    trackColor = Color.Transparent,
+                    strokeWidth = 2.dp
+                )
 
-                progress?.let {
-                    CircularProgressIndicator(
-                        progress = { it.value },
-                        modifier = Modifier
-                            .scale(scaleX = -1f, scaleY = 1f)
-                            .align(CenterVertically)
-                            .padding(end = 16.dp)
-                            .width(20.dp)
-                            .height(20.dp),
-                        trackColor = Color.Transparent,
-                        strokeWidth = 3.dp
-                    )
-                }
+                onGenerateNext != null -> FieldButton(
+                    icon = Icons.Default.Autorenew,
+                    contentDescription = stringResource(id = R.string.generate_next_otp_hotp),
+                    onClick = onGenerateNext
+                )
 
-                val context = LocalContext.current
-                val copiedText = stringResource(R.string.copied)
-                val otpTitle = stringResource(R.string.otp_title)
-
-                IconButton(modifier = Modifier.padding(start = 8.dp), onClick = {
-                    context.copyToClipboard(otp, isSensitive = true)
-                    Toast.makeText(
-                        context,
-                        String.format(copiedText, otpTitle),
-                        Toast.LENGTH_SHORT
-                    ).show()
-                }) {
-                    Icon(
-                        imageVector = Icons.TwoTone.ContentCopy,
-                        contentDescription = stringResource(id = R.string.action_copy_value)
-                    )
-                }
+                progress != null -> CircularProgressIndicator(
+                    progress = { progress.value },
+                    modifier = Modifier
+                        .padding(horizontal = 14.dp)
+                        .scale(scaleX = -1f, scaleY = 1f)
+                        .size(20.dp),
+                    trackColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                    strokeWidth = 3.dp
+                )
             }
-        },
-        colors = ListItemDefaults.colors(containerColor = Color.Transparent),
-        modifier = modifier
+        }
     )
 }
 

@@ -4,7 +4,7 @@ private val otpHints = setOf("2faAppOTPCode", "smsOTPCode", "one-time-code")
 
 /** Words that mark a one-time code field, as whole words so that "hotpink" or "photo" don't count. */
 private val otpWords = Regex(
-    "(^|[^a-z])(otp|totp|2fa|mfa|tfa)([^a-z]|$)" +
+    "(^|[^a-z])(otp|totp|2fa|mfa|tfa)(code|pin|token|input|field)?([^a-z]|$)" +
             "|one[-_ ]?time[-_ ]?(code|pass)" +
             "|two[-_ ]?(factor|step)" +
             "|authenticat(or|ion)[-_ ]?(app[-_ ]?)?code" +
@@ -32,6 +32,7 @@ internal fun isOtpField(
     hint: String?
 ): Boolean {
     if (autofillHints.any { it in otpHints || it.startsWith("smsOTPCode") }) return true
+    if (autofillHints.any { it.startsWith("emailOTPCode") }) return false
     if (autofillHints.isNotEmpty()) return autofillHints.any { it.namesOtp() }
 
     fun attribute(name: String) =

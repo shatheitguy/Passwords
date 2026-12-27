@@ -67,4 +67,13 @@ class OtpSharedFormatTest {
             Json.decodeFromString<OTP>("""{"secret":"jbsw y3dp","algorithm":"sha256"}""")
         )
     }
+
+    @Test
+    fun upcomingCodeIsTheOneOfTheNextPeriod() {
+        // Secret and times of the test vectors in RFC 6238
+        val otp = OTP(secret = "GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ", digits = 8)
+        assertEquals("94287082", otp.getUpcoming(timestamp = 0L))
+        assertEquals("94287082", otp.getUpcoming(timestamp = 29_999L))
+        assertEquals("07081804", otp.getUpcoming(timestamp = 1_111_111_079_000L))
+    }
 }

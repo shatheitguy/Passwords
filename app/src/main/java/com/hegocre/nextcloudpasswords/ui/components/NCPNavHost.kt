@@ -1,5 +1,18 @@
 package com.hegocre.nextcloudpasswords.ui.components
 
+import androidx.annotation.StringRes
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Star
+import androidx.compose.material.icons.outlined.ContentCopy
+import androidx.compose.material.icons.outlined.Delete
+import androidx.compose.material.icons.outlined.Edit
+import androidx.compose.material.icons.outlined.Explore
+import androidx.compose.material.icons.outlined.StarOutline
+import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.platform.UriHandler
+import com.hegocre.nextcloudpasswords.utils.common.openUrl
+import com.hegocre.nextcloudpasswords.utils.common.openableUrl
+import com.hegocre.nextcloudpasswords.data.password.toUpdatedPassword
 import com.hegocre.nextcloudpasswords.data.otp.currentOtp
 import android.content.Context
 import android.widget.Toast
@@ -18,7 +31,6 @@ import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.SheetState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -75,11 +87,11 @@ fun NCPNavHost(
     deletePassword: (deletedPassword: DeletedPassword, onSuccess: () -> Unit, onFailure: () -> Unit) -> Unit,
     modifier: Modifier = Modifier,
     replyAutofill: ((label: String, username: String, password: String, otp: String?) -> Unit)? = null,
-    modalSheetState: SheetState? = null,
     searchVisibility: Boolean? = null,
     closeSearch: (() -> Unit)? = null,
 ) {
     val context = LocalContext.current
+    val uriHandler = LocalUriHandler.current
     val coroutineScope = rememberCoroutineScope()
 
     val passwordsDecryptionState by passwordsViewModel.passwords.collectAsState()
@@ -99,6 +111,7 @@ fun NCPNavHost(
     val filteredOtpPasswords = vaultLists.otp
     val trashedPasswordList = vaultLists.trashed
     val filteredFolderList = vaultLists.folders
+    val filteredFavoriteFolders = remember(filteredFolderList) { filteredFolderList.filter { it.favorite } }
 
     val baseFolderName = stringResource(R.string.top_level_folder_name)
     val onPasswordClick: (Password) -> Unit = remember(
@@ -139,6 +152,65 @@ fun NCPNavHost(
         }
     }
 
+    var passwordToDelete by remember { mutableStateOf<Password?>(null) }
+    val passwordActions: (Password) -> List<RowAction> = { password ->
+        val canChange = sessionOpen && password.editable
+        val edit = RowAction(R.string.action_edit, Icons.Outlined.Edit, startsGroup = autofillData == null) {
+            navController.navigate("${NCPScreen.PasswordEdit.name}/${password.id}")
+        }
+        when {
+            autofillData?.isSave() == true -> if (canChange) listOf(edit) else emptyList()
+            autofillData != null -> emptyList()
+            else -> context.copyActions(password, uriHandler) + if (!canChange) emptyList() else listOf(
+                edit,
+                RowAction(
+                    title = R.string.password_attr_favorite,
+                    icon = if (password.favorite) Icons.Filled.Star else Icons.Outlined.StarOutline
+                ) {
+                    updatePassword(
+                        password.toUpdatedPassword(favorite = !password.favorite),
+                        password.cseType == "CSEv1r1",
+                        {},
+                        { Toast.makeText(context, R.string.error_action_failed, Toast.LENGTH_LONG).show() }
+                    )
+                },
+                RowAction(
+                    title = R.string.action_delete,
+                    icon = Icons.Outlined.Delete,
+                    isDestructive = true,
+                    startsGroup = true
+                ) { passwordToDelete = password }
+            )
+        }
+    }
+    val folderActions: (Folder) -> List<RowAction> = { folder ->
+        if (sessionOpen && (autofillData == null || autofillData.isSave())) listOf(
+            RowAction(R.string.action_edit, Icons.Outlined.Edit) {
+                navController.navigate("${NCPScreen.FolderEdit.name}/${folder.id}")
+            }
+        ) else emptyList()
+    }
+
+    passwordToDelete?.let { password ->
+        DeleteElementDialog(
+            onConfirmButton = {
+                passwordToDelete = null
+                deletePassword(
+                    DeletedPassword(id = password.id, revision = password.revision),
+                    {},
+                    {
+                        Toast.makeText(
+                            context,
+                            R.string.error_password_deleting_failed,
+                            Toast.LENGTH_LONG
+                        ).show()
+                    }
+                )
+            },
+            onDismissRequest = { passwordToDelete = null }
+        )
+    }
+
     var userStartDestination by rememberSaveable { mutableStateOf<String?>(null) }
     LaunchedEffect(Unit) {
         if (userStartDestination == null) {
@@ -157,8 +229,12 @@ fun NCPNavHost(
     }
 
     val shouldShowIcon by PreferencesManager.getInstance(context).getShowIcons()
-        .collectAsState(initial = false, context = Dispatchers.IO)
-    
+        .collectAsState(initial = true, context = Dispatchers.IO)
+    // As in the iPhone app, the shields only matter while looking for insecure passwords
+    val orderBy by PreferencesManager.getInstance(context).getOrderBy()
+        .collectAsState(initial = PreferencesManager.ORDER_BY_TITLE_ASCENDING, context = Dispatchers.IO)
+    val showStatus = orderBy in SortKey.Security
+
     NavHost(
         navController = navController,
         startDestination = startDestination,
@@ -172,7 +248,6 @@ fun NCPNavHost(
             is AutofillData.FromId -> {
                 composable(NCPScreen.Passwords.name) {
                     NCPNavHostComposable(
-                        modalSheetState = modalSheetState,
                         searchVisibility = searchVisibility,
                         closeSearch = closeSearch
                     ) {
@@ -218,7 +293,6 @@ fun NCPNavHost(
             else -> {
                 composable(NCPScreen.Passwords.name) {
                     NCPNavHostComposable(
-                        modalSheetState = modalSheetState,
                         searchVisibility = searchVisibility,
                         closeSearch = closeSearch
                     ) {
@@ -255,11 +329,9 @@ fun NCPNavHost(
                                         MixedLazyColumn(
                                             passwords = filteredPasswordList,
                                             onPasswordClick = onPasswordClick,
-                                            onPasswordLongClick = {
-                                                if (sessionOpen && (autofillData == null || autofillData.isSave()) && it.editable)
-                                                    navController.navigate("${NCPScreen.PasswordEdit.name}/${it.id}")
-                                            },
+                                            passwordActions = passwordActions,
                                             shouldShowIcon = shouldShowIcon,
+                                            showStatus = showStatus,
                                             getFaviconServiceRequest = { passwordsViewModel.getFaviconServiceRequest(it) },
                                         )
                                     }
@@ -271,7 +343,6 @@ fun NCPNavHost(
 
                 composable(NCPScreen.Favorites.name) {
                     NCPNavHostComposable(
-                        modalSheetState = modalSheetState,
                         searchVisibility = searchVisibility,
                         closeSearch = closeSearch
                     ) {
@@ -284,7 +355,7 @@ fun NCPNavHost(
                                     isRefreshing = isRefreshing,
                                     onRefresh = { passwordsViewModel.sync() },
                                 ) {
-                                    if (filteredFavoritePasswords.isEmpty()) {
+                                    if (filteredFavoritePasswords.isEmpty() && filteredFavoriteFolders.isEmpty()) {
                                         if (vaultLists.isSearching)
                                             NoResultsText { navController.navigate(NCPScreen.Passwords.name) }
                                         else
@@ -292,12 +363,13 @@ fun NCPNavHost(
                                     } else {
                                         MixedLazyColumn(
                                             passwords = filteredFavoritePasswords,
+                                            folders = filteredFavoriteFolders,
+                                            onFolderClick = onFolderClick,
+                                            folderActions = folderActions,
                                             onPasswordClick = onPasswordClick,
-                                            onPasswordLongClick = {
-                                                if (sessionOpen && (autofillData == null || autofillData.isSave()) && it.editable)
-                                                    navController.navigate("${NCPScreen.PasswordEdit.name}/${it.id}")
-                                            },
+                                            passwordActions = passwordActions,
                                             shouldShowIcon = shouldShowIcon,
+                                            showStatus = showStatus,
                                             getFaviconServiceRequest = { passwordsViewModel.getFaviconServiceRequest(it) },
                                         )
                                     }
@@ -309,7 +381,6 @@ fun NCPNavHost(
 
                 composable(NCPScreen.Folders.name) {
                     NCPNavHostComposable(
-                        modalSheetState = modalSheetState,
                         searchVisibility = searchVisibility,
                         closeSearch = closeSearch
                     ) {
@@ -343,16 +414,11 @@ fun NCPNavHost(
                                             folders = filteredFoldersParentFolder,
                                             folderPasswordCounts = passwordCounts.folderCounts,
                                             onPasswordClick = onPasswordClick,
-                                            onPasswordLongClick = {
-                                                if (sessionOpen && (autofillData == null || autofillData.isSave()) && it.editable)
-                                                    navController.navigate("${NCPScreen.PasswordEdit.name}/${it.id}")
-                                            },
+                                            passwordActions = passwordActions,
                                             onFolderClick = onFolderClick,
-                                            onFolderLongClick = {
-                                                if (sessionOpen && (autofillData == null || autofillData.isSave()))
-                                                    navController.navigate("${NCPScreen.FolderEdit.name}/${it.id}")
-                                            },
+                                            folderActions = folderActions,
                                             shouldShowIcon = shouldShowIcon,
+                                            showStatus = showStatus,
                                             getFaviconServiceRequest = { passwordsViewModel.getFaviconServiceRequest(it) },
                                         )
                                     }
@@ -364,7 +430,6 @@ fun NCPNavHost(
 
                 composable(NCPScreen.OTP.name) {
                     NCPNavHostComposable(
-                        modalSheetState = modalSheetState,
                         searchVisibility = searchVisibility,
                         closeSearch = closeSearch
                     ) {
@@ -421,7 +486,6 @@ fun NCPNavHost(
                         }
                     }
                     NCPNavHostComposable(
-                        modalSheetState = modalSheetState,
                         searchVisibility = searchVisibility,
                         closeSearch = closeSearch
                     ) {
@@ -445,16 +509,11 @@ fun NCPNavHost(
                                             folders = filteredFoldersSelectedFolder,
                                             folderPasswordCounts = passwordCounts.folderCounts,
                                             onPasswordClick = onPasswordClick,
-                                            onPasswordLongClick = {
-                                                if (sessionOpen && (autofillData == null || autofillData.isSave()) && it.editable)
-                                                    navController.navigate("${NCPScreen.PasswordEdit.name}/${it.id}")
-                                            },
+                                            passwordActions = passwordActions,
                                             onFolderClick = onFolderClick,
-                                            onFolderLongClick = {
-                                                if (sessionOpen && (autofillData == null || autofillData.isSave()))
-                                                    navController.navigate("${NCPScreen.FolderEdit.name}/${it.id}")
-                                            },
+                                            folderActions = folderActions,
                                             shouldShowIcon = shouldShowIcon,
+                                            showStatus = showStatus,
                                             getFaviconServiceRequest = { passwordsViewModel.getFaviconServiceRequest(it) },
                                         )
                                     }
@@ -488,7 +547,6 @@ fun NCPNavHost(
                         }
                     }
                     NCPNavHostComposable(
-                        modalSheetState = modalSheetState,
                         searchVisibility = searchVisibility,
                         closeSearch = closeSearch
                     ) {
@@ -540,6 +598,10 @@ fun NCPNavHost(
                                 }
 
                                 EditablePasswordView(
+                                    title = stringResource(
+                                        if (selectedPassword == null) R.string.screen_new_password
+                                        else R.string.screen_edit_password
+                                    ),
                                     editablePasswordState = editablePasswordState,
                                     folders = folders,
                                     onSavePassword = {
@@ -699,7 +761,6 @@ fun NCPNavHost(
                         }
                     }
                     NCPNavHostComposable(
-                        modalSheetState = modalSheetState,
                         searchVisibility = searchVisibility,
                         closeSearch = closeSearch
                     ) {
@@ -716,6 +777,10 @@ fun NCPNavHost(
                                     )
 
                                 EditableFolderView(
+                                    title = stringResource(
+                                        if (selectedFolder == null) R.string.screen_new_folder
+                                        else R.string.screen_edit_folder
+                                    ),
                                     editableFolderState = editableFolderState,
                                     folders = folders,
                                     onSaveFolder = {
@@ -830,7 +895,6 @@ fun NCPNavHost(
 
                 composable(NCPScreen.TrashedPasswords.name) {
                     NCPNavHostComposable(
-                        modalSheetState = modalSheetState,
                         searchVisibility = searchVisibility,
                         closeSearch = closeSearch
                     ) {
@@ -850,6 +914,7 @@ fun NCPNavHost(
                                             passwords = trashedPasswordList,
                                             onPasswordClick = onPasswordClick,
                                             shouldShowIcon = shouldShowIcon,
+                                            showStatus = showStatus,
                                             getFaviconServiceRequest = { passwordsViewModel.getFaviconServiceRequest(it) },
                                         )
                                     }
@@ -901,19 +966,12 @@ fun NoResultsText(
 @Composable
 fun NCPNavHostComposable(
     modifier: Modifier = Modifier,
-    modalSheetState: SheetState? = null,
     searchVisibility: Boolean? = null,
     closeSearch: (() -> Unit)? = null,
     content: @Composable () -> Unit = { }
 ) {
     BackHandler(enabled = searchVisibility == true) {
         closeSearch?.invoke()
-    }
-    val scope = rememberCoroutineScope()
-    BackHandler(enabled = modalSheetState?.isVisible ?: false) {
-        scope.launch {
-            modalSheetState?.hide()
-        }
     }
     Box(modifier = modifier) {
         content()
@@ -930,4 +988,23 @@ private fun Context.autofillOtp(customFields: String): String? {
         copyToClipboard(code, isSensitive = true)
     }
     return code
+}
+
+private fun Context.copyActions(password: Password, uriHandler: UriHandler): List<RowAction> = buildList {
+    fun copy(@StringRes title: Int, value: () -> String?, isSensitive: Boolean) =
+        RowAction(title, Icons.Outlined.ContentCopy) {
+            value()?.let { copyToClipboard(it, isSensitive) }
+        }
+
+    openableUrl(password.url)?.let { url ->
+        add(RowAction(R.string.action_open_url, Icons.Outlined.Explore) { openUrl(url, uriHandler) })
+    }
+    if (password.username.isNotBlank()) {
+        add(copy(R.string.action_copy_username, { password.username }, isSensitive = false))
+    }
+    add(copy(R.string.action_copy_password, { password.password }, isSensitive = true))
+    if (password.getOTP().first != null) {
+        // The code is generated when copied, as the menu may stay open for longer than it lasts
+        add(copy(R.string.action_copy_otp, { password.getOTP().first }, isSensitive = true))
+    }
 }

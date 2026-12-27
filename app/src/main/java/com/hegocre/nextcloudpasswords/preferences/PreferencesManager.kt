@@ -2,7 +2,6 @@ package com.hegocre.nextcloudpasswords.preferences
 
 import android.content.Context
 import android.content.SharedPreferences
-import android.os.Build
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
@@ -76,6 +75,10 @@ class PreferencesManager private constructor(context: Context) {
     fun setAppLockPasscode(value: String?): Boolean =
         _encryptedSharedPrefs.edit().putString("APP_LOCK_PASSCODE", value).commit()
 
+    fun getFailedPasscodeAttempts(): Int = _encryptedSharedPrefs.getInt("FAILED_PASSCODE_ATTEMPTS", 0)
+    fun setFailedPasscodeAttempts(value: Int): Boolean =
+        _encryptedSharedPrefs.edit().putInt("FAILED_PASSCODE_ATTEMPTS", value).commit()
+
     fun getLoggedInServer(): String? = _encryptedSharedPrefs.getString("LOGGED_IN_SERVER", null)
     fun setLoggedInServer(value: String?): Boolean =
         _encryptedSharedPrefs.edit().putString("LOGGED_IN_SERVER", value).commit()
@@ -146,7 +149,7 @@ class PreferencesManager private constructor(context: Context) {
     fun setPasswordGenerationOptions(value: String?): Boolean =
         _encryptedSharedPrefs.edit().putString("PASSWORD_GENERATION_OPTIONS", value).commit()
 
-    fun getShowIcons(): Flow<Boolean> = getPreference(PreferenceKeys.SHOW_ICONS, false)
+    fun getShowIcons(): Flow<Boolean> = getPreference(PreferenceKeys.SHOW_ICONS, true)
     suspend fun setShowIcons(value: Boolean) = setPreference(PreferenceKeys.SHOW_ICONS, value)
 
     fun getOrderBy(): Flow<String> = getPreference(PreferenceKeys.ORDER_BY, ORDER_BY_TITLE_ASCENDING)
@@ -157,7 +160,7 @@ class PreferencesManager private constructor(context: Context) {
 
     suspend fun setStartScreen(value: String) = setPreference(PreferenceKeys.START_SCREEN, value)
 
-    fun getShowOTPTab(): Flow<Boolean> = getPreference(PreferenceKeys.SHOW_OTP_TAB, false)
+    fun getShowOTPTab(): Flow<Boolean> = getPreference(PreferenceKeys.SHOW_OTP_TAB, true)
     suspend fun setShowOTPTab(value: Boolean) = setPreference(PreferenceKeys.SHOW_OTP_TAB, value)
 
     fun getAppTheme(): Flow<String> = getPreference(PreferenceKeys.APP_THEME, NCPTheme.SYSTEM)
@@ -174,13 +177,7 @@ class PreferencesManager private constructor(context: Context) {
         setPreference(PreferenceKeys.USE_NEXTCLOUD_INSTANCE_COLOR, value)
 
     fun getUseSystemDynamicColor(): Flow<Boolean> =
-        preferencesData.map { preferences ->
-            resolveUseSystemDynamicColor(
-                storedValue = preferences[PreferenceKeys.USE_SYSTEM_DYNAMIC_COLOR],
-                useInstanceColor = preferences[PreferenceKeys.USE_NEXTCLOUD_INSTANCE_COLOR] ?: false,
-                isDynamicColorSupported = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
-            )
-        }
+        getPreference(PreferenceKeys.USE_SYSTEM_DYNAMIC_COLOR, false)
 
     suspend fun setUseSystemDynamicColor(value: Boolean) =
         setPreference(PreferenceKeys.USE_SYSTEM_DYNAMIC_COLOR, value)
@@ -238,6 +235,12 @@ class PreferencesManager private constructor(context: Context) {
         const val ORDER_BY_TITLE_DESCENDING = "ORDER_BY_TITLE_DESCENDING"
         const val ORDER_BY_DATE_ASCENDING = "ORDER_BY_DATE_ASCENDING"
         const val ORDER_BY_DATE_DESCENDING = "ORDER_BY_DATE_DESCENDING"
+        const val ORDER_BY_USERNAME_ASCENDING = "ORDER_BY_USERNAME_ASCENDING"
+        const val ORDER_BY_USERNAME_DESCENDING = "ORDER_BY_USERNAME_DESCENDING"
+        const val ORDER_BY_URL_ASCENDING = "ORDER_BY_URL_ASCENDING"
+        const val ORDER_BY_URL_DESCENDING = "ORDER_BY_URL_DESCENDING"
+        const val ORDER_BY_SECURITY_ASCENDING = "ORDER_BY_SECURITY_ASCENDING"
+        const val ORDER_BY_SECURITY_DESCENDING = "ORDER_BY_SECURITY_DESCENDING"
 
         private object PreferenceKeys {
             val SHOW_ICONS = booleanPreferencesKey("SHOW_ICONS")
@@ -256,10 +259,3 @@ class PreferencesManager private constructor(context: Context) {
         }
     }
 }
-// An instance colour chosen before dynamic colour became the default must keep working,
-// because both options are mutually exclusive in settings.
-fun resolveUseSystemDynamicColor(
-    storedValue: Boolean?,
-    useInstanceColor: Boolean,
-    isDynamicColorSupported: Boolean
-): Boolean = storedValue ?: (isDynamicColorSupported && !useInstanceColor)

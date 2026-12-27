@@ -1,5 +1,6 @@
 package com.hegocre.nextcloudpasswords.services.autofill
 
+import com.hegocre.nextcloudpasswords.ui.activities.AutofillActivity
 import android.annotation.SuppressLint
 import android.app.PendingIntent
 import android.content.Context
@@ -19,7 +20,6 @@ import android.widget.inline.InlinePresentationSpec
 import androidx.annotation.RequiresApi
 import androidx.autofill.inline.v1.InlineSuggestionUi
 import com.hegocre.nextcloudpasswords.R
-import com.hegocre.nextcloudpasswords.ui.activities.MainActivity
 import android.service.autofill.SaveInfo
 import android.os.Bundle
 import android.util.Log
@@ -311,7 +311,7 @@ object AutofillHelper {
     }
 
     fun buildIntent(context: Context, code: Int, autofillData: AutofillData): IntentSender {
-        val appIntent = Intent(context, MainActivity::class.java).apply {
+        val appIntent = Intent(context, AutofillActivity::class.java).apply {
             putExtra(NCPAutofillService.AUTOFILL_DATA, autofillData)
         }
 

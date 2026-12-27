@@ -1,5 +1,6 @@
 package com.hegocre.nextcloudpasswords.ui.activities
 
+import com.hegocre.nextcloudpasswords.utils.common.hideFromScreenshots
 import android.content.Intent
 import android.os.Bundle
 import android.webkit.CookieManager
@@ -17,6 +18,7 @@ class WebLoginActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
+        hideFromScreenshots()
         enableEdgeToEdgeWithoutNavigationBarScrim()
 
         val loginUrl = intent.getStringExtra("login_url")?.let {

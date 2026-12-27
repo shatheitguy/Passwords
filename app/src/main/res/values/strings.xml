@@ -190,4 +190,39 @@
     <string name="based_on" translatable="false">Based on Nextcloud Passwords</string>
     <string name="based_on_notice" translatable="false">This is a modified version of Nextcloud Passwords, Copyright (C) Hèctor Godoy. It is an independent app, not made or endorsed by the original author or by Nextcloud GmbH. It is free software under the GNU GPL v3 or later and comes with no warranty.</string>
     <string name="license_gpl" translatable="false">GNU General Public License v3</string>
+    <string name="filter_all">All</string>
+    <string name="action_filter_and_sort">Filter and sort</string>
+    <string name="sort_by_name">Name</string>
+    <string name="sort_by_updated">Updated</string>
+    <string name="sort_by_security">Security</string>
+    <string name="action_open_url">Open URL</string>
+    <string name="action_copy_username">Copy username</string>
+    <string name="action_copy_password">Copy password</string>
+    <string name="action_copy_otp">Copy One-Time Password</string>
+    <string name="action_edit">Edit</string>
+    <string name="action_hide_value">Hide value</string>
+    <string name="action_show_value">Show value</string>
+    <string name="password_section_account">Account</string>
+    <string name="password_section_service">Service</string>
+    <string name="password_section_custom_fields">Custom Fields</string>
+    <string name="password_section_metadata">Metadata</string>
+    <string name="password_attr_created">Created</string>
+    <string name="password_attr_updated">Updated</string>
+    <string name="otp_configured">Configured</string>
+    <string name="otp_not_configured">Set up</string>
+    <string name="error_action_failed">The change could not be saved</string>
+    <string name="screen_new_password">New Password</string>
+    <string name="screen_edit_password">Edit Password</string>
+    <string name="screen_new_folder">New Folder</string>
+    <string name="screen_edit_folder">Edit Folder</string>
+    <string name="preferences_category_updates">Updates</string>
+    <string name="update_preference_title">Check for updates</string>
+    <string name="update_installed_version">Installed version: %1$s</string>
+    <string name="update_checking">Checking…</string>
+    <string name="update_up_to_date">You have the latest version</string>
+    <string name="update_download">Get version %1$s</string>
+    <string name="update_no_releases">No releases have been published yet</string>
+    <string name="update_failed">Could not check for updates. Tap to try again</string>
+    <string name="update_not_configured">Not set up in this build</string>
+    <string name="error_app_lock_too_many_attempts">Too many wrong passcodes. Try again in %1$s</string>
 </resources>

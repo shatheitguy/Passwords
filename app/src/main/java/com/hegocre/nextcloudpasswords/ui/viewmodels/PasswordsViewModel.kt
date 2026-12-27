@@ -106,12 +106,6 @@ class PasswordsViewModel(application: Application) : AndroidViewModel(applicatio
         val strictUrlMatching: Boolean = true,
     )
 
-    private fun ListOptions.passwordComparator(): Comparator<Password> = when (orderBy) {
-        PreferencesManager.ORDER_BY_TITLE_DESCENDING -> compareByDescending { it.label.lowercase() }
-        PreferencesManager.ORDER_BY_DATE_ASCENDING -> compareBy { it.edited }
-        PreferencesManager.ORDER_BY_DATE_DESCENDING -> compareByDescending { it.edited }
-        else -> compareBy { it.label.lowercase() }
-    }
 
     private fun ListOptions.folderComparator(): Comparator<Folder> = when (orderBy) {
         PreferencesManager.ORDER_BY_TITLE_DESCENDING -> compareByDescending { it.label.lowercase() }
@@ -185,7 +179,7 @@ class PasswordsViewModel(application: Application) : AndroidViewModel(applicatio
             it.matches(query, options.strictUrlMatching)
                     || (options.searchByUsername && it.username.contains(query, ignoreCase = true))
         }
-        val sortedPasswords = matchedPasswords.sortedWith(options.passwordComparator())
+        val sortedPasswords = matchedPasswords.sortedWith(passwordComparator(options.orderBy))
         val visibleFolders = folders.decryptedList.filter {
             !it.trashed && !it.hidden && it.label.contains(query, ignoreCase = true)
         }
@@ -195,7 +189,7 @@ class PasswordsViewModel(application: Application) : AndroidViewModel(applicatio
             favorites = sortedPasswords.filter { it.favorite },
             otp = sortedPasswords.filter { it.getOTP().first != null }
                 .sortedBy { "${it.label.lowercase()}${it.username.lowercase()}" },
-            trashed = passwords.decryptedList.filter { it.trashed && !it.hidden }.sortedWith(options.passwordComparator()),
+            trashed = passwords.decryptedList.filter { it.trashed && !it.hidden }.sortedWith(passwordComparator(options.orderBy)),
             folders = sortedFolders,
             isSearching = query.isNotBlank(),
             isLoading = passwords.isLoading || folders.isLoading
@@ -542,6 +536,28 @@ class PasswordsViewModel(application: Application) : AndroidViewModel(applicatio
     }
 
     companion object {
+        /** Entries without a username or URL go last when sorting by it, or first in reverse. */
+        fun passwordComparator(orderBy: String): Comparator<Password> {
+            val byLabel = compareBy<Password> { it.label.lowercase() }
+            val byUsername = compareBy<Password> { it.username.isEmpty() }
+                .thenBy { it.username.lowercase() }
+            val byUrl = compareBy<Password> { it.url.isEmpty() }.thenBy { it.url.lowercase() }
+            // The server gives 0 for secure, 1 for weak, 2 for breached and 3 for not checked
+            val bySecurity = compareBy<Password> { if (it.status == 3) -1 else it.status }
+            return when (orderBy) {
+                PreferencesManager.ORDER_BY_TITLE_DESCENDING -> byLabel.reversed()
+                PreferencesManager.ORDER_BY_DATE_ASCENDING -> compareBy { it.edited }
+                PreferencesManager.ORDER_BY_DATE_DESCENDING -> compareByDescending { it.edited }
+                PreferencesManager.ORDER_BY_USERNAME_ASCENDING -> byUsername.then(byLabel)
+                PreferencesManager.ORDER_BY_USERNAME_DESCENDING -> byUsername.reversed().then(byLabel)
+                PreferencesManager.ORDER_BY_URL_ASCENDING -> byUrl.then(byLabel)
+                PreferencesManager.ORDER_BY_URL_DESCENDING -> byUrl.reversed().then(byLabel)
+                PreferencesManager.ORDER_BY_SECURITY_ASCENDING -> bySecurity.then(byLabel)
+                PreferencesManager.ORDER_BY_SECURITY_DESCENDING -> bySecurity.reversed().then(byLabel)
+                else -> byLabel
+            }
+        }
+
         fun calculatePasswordCounts(passwords: List<Password>): PasswordCounts {
             val visible = passwords.asSequence()
                 .filter { !it.hidden && !it.trashed }

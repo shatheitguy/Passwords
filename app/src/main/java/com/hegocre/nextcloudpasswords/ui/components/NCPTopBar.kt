@@ -1,5 +1,13 @@
 package com.hegocre.nextcloudpasswords.ui.components
 
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import com.hegocre.nextcloudpasswords.ui.theme.raisedControl
 import android.content.Intent
 import android.content.res.Configuration
 import androidx.compose.foundation.background
@@ -83,68 +91,93 @@ import androidx.compose.ui.window.DialogProperties
 import com.hegocre.nextcloudpasswords.R
 import com.hegocre.nextcloudpasswords.api.Server
 import com.hegocre.nextcloudpasswords.ui.theme.NextcloudPasswordsTheme
-import com.hegocre.nextcloudpasswords.services.autofill.AutofillData
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 
+/**
+ * A large [title] below a row with a round [navigationButton]. When the list scrolls, the large title
+ * slides away and a small one takes its place next to the button.
+ */
 @Composable
-fun NCPSearchTopBar(
-    username: String,
-    serverAddress: String,
+fun NCPTopBar(
+    title: String,
     modifier: Modifier = Modifier,
-    searchPlaceholder: String = stringResource(R.string.action_search),
     scrollBehavior: TopAppBarScrollBehavior = TopAppBarDefaults.enterAlwaysScrollBehavior(
         rememberTopAppBarState()
     ),
-    getAvatarServiceRequest: () -> Pair<String, Server>,
-    searchQueryState: TextFieldState = rememberTextFieldState(),
-    autofillData: AutofillData? = null,
-    onTrashedPasswordsClick: () -> Unit = {},
-    onLogoutClick: () -> Unit = {},
-    searchBarState: SearchBarState = rememberSearchBarState(),
+    containerColor: Color = MaterialTheme.colorScheme.background,
+    navigationButton: @Composable () -> Unit = {}
 ) {
+    val isCollapsed by remember(scrollBehavior) {
+        derivedStateOf { scrollBehavior.state.collapsedFraction > 0.5f }
+    }
+    val smallTitleAlpha by animateFloatAsState(if (isCollapsed) 1f else 0f, label = "smallTitleAlpha")
+
     // The status bar inset stays put, so the list never scrolls under the status bar icons
     Column(
         modifier = modifier
-            .background(MaterialTheme.colorScheme.surfaceContainer)
-            .windowInsetsPadding(SearchBarDefaults.windowInsets.only(WindowInsetsSides.Top))
-    ) {
-        CollapsingOnScroll(scrollBehavior = scrollBehavior) {
-            SearchPillAppBar(
-                searchQueryState = searchQueryState,
-                searchBarState = searchBarState,
-                placeholder = searchPlaceholder,
-                actions = {
-                    if (autofillData == null) {
-                        AccountMenuButton(
-                            username = username,
-                            serverAddress = serverAddress,
-                            userAvatar = { size ->
-                                val (url, server) = getAvatarServiceRequest()
-
-                                RemoteIcon(
-                                    url = url,
-                                    server = server,
-                                    placeholder = Icons.Outlined.AccountCircle,
-                                    contentDescription = "",
-                                    modifier = Modifier
-                                        .clip(CircleShape)
-                                        .size(size)
-                                )
-                            },
-                            onTrashedPasswordsClick = onTrashedPasswordsClick,
-                            onLogoutClick = onLogoutClick
-                        )
-                    }
-                }
+            .background(containerColor)
+            .windowInsetsPadding(
+                WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)
             )
+    ) {
+        Box(
+            contentAlignment = Alignment.CenterStart,
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(56.dp)
+                .padding(horizontal = 16.dp)
+        ) {
+            navigationButton()
+            Text(
+                text = title,
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.SemiBold,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier
+                    .align(Alignment.Center)
+                    .padding(horizontal = 56.dp)
+                    .graphicsLayer { alpha = smallTitleAlpha }
+                    .then(if (isCollapsed) Modifier else Modifier.clearAndSetSemantics { })
+            )
+        }
+        CollapsingOnScroll(scrollBehavior = scrollBehavior) {
+            LargeTitle(text = title)
         }
     }
 }
 
+/** The search field at the bottom of the screen, between round buttons for the list and for adding. */
+@Composable
+fun NCPBottomBar(
+    searchQueryState: TextFieldState,
+    searchBarState: SearchBarState,
+    searchPlaceholder: String,
+    modifier: Modifier = Modifier,
+    filterButton: @Composable RowScope.() -> Unit = {},
+    addButton: @Composable RowScope.() -> Unit = {}
+) {
+    Box(
+        modifier = modifier
+            .background(MaterialTheme.colorScheme.background)
+            .windowInsetsPadding(
+                WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal)
+            )
+    ) {
+        SearchPillAppBar(
+            searchQueryState = searchQueryState,
+            searchBarState = searchBarState,
+            placeholder = searchPlaceholder,
+            leadingActions = filterButton,
+            actions = addButton
+        )
+    }
+}
+
 /**
- * The search field placeholder names the scope of the search and how many passwords it covers,
- * since the list has no title of its own. [label] is given for a folder other than the root.
+ * The search field placeholder names the scope of the search and how many passwords it covers.
+ * [label] is given for a folder other than the root.
  */
 @Composable
 fun searchPlaceholder(passwordCount: Int?, label: String? = null): String = when {
@@ -162,6 +195,7 @@ fun SearchPillAppBar(
     searchQueryState: TextFieldState,
     searchBarState: SearchBarState,
     placeholder: String = stringResource(R.string.action_search),
+    leadingActions: @Composable RowScope.() -> Unit = {},
     actions: @Composable RowScope.() -> Unit = {}
 ) {
     val keyboardController = LocalSoftwareKeyboardController.current
@@ -174,25 +208,28 @@ fun SearchPillAppBar(
     // AppBarWithSearch is not used, because it disables the keyboard in its collapsed field and
     // expects a separate expanded results view, while search here filters the list in place
     Row(
-        modifier = Modifier
-            .windowInsetsPadding(SearchBarDefaults.windowInsets)
-            .padding(vertical = 8.dp)
-            .padding(end = 4.dp),
+        modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
+        leadingActions()
         val showClearText by remember { derivedStateOf { searchQueryState.text.isNotEmpty() } }
         Surface(
             shape = SearchBarDefaults.inputFieldShape,
-            color = SearchBarDefaults.colors().containerColor,
-            modifier = Modifier
-                .weight(1f)
-                .padding(start = 16.dp, end = 8.dp)
+            color = MaterialTheme.colorScheme.raisedControl,
+            border = RaisedControlBorder(),
+            shadowElevation = RaisedControlElevation,
+            modifier = Modifier.weight(1f)
         ) {
             SearchBarDefaults.InputField(
                 textFieldState = searchQueryState,
                 searchBarState = searchBarState,
                 onSearch = { keyboardController?.hide() },
                 modifier = Modifier.fillMaxWidth(),
+                colors = SearchBarDefaults.inputFieldColors(
+                    focusedContainerColor = Color.Transparent,
+                    unfocusedContainerColor = Color.Transparent
+                ),
                 placeholder = {
                     Text(text = placeholder, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 },
@@ -229,26 +266,42 @@ fun SearchPillAppBar(
     }
 }
 
+/** The round button at the top of the lists, for settings, deleted passwords and logging out. */
 @Composable
-private fun AccountMenuButton(
+fun AppMenuButton(
     username: String,
     serverAddress: String,
-    userAvatar: @Composable (Dp) -> Unit,
+    getAvatarServiceRequest: () -> Pair<String, Server>,
     onTrashedPasswordsClick: () -> Unit,
-    onLogoutClick: () -> Unit
+    onLogoutClick: () -> Unit,
+    modifier: Modifier = Modifier
 ) {
     var menuExpanded by rememberSaveable { mutableStateOf(false) }
 
-    Box {
-        IconButton(onClick = { menuExpanded = true }) {
-            userAvatar(32.dp)
-        }
+    Box(modifier = modifier) {
+        RoundButton(
+            icon = Icons.Outlined.Settings,
+            contentDescription = stringResource(R.string.screen_settings),
+            onClick = { menuExpanded = true }
+        )
 
         PopupAppMenu(
             username = username,
             serverAddress = serverAddress,
             menuExpanded = menuExpanded,
-            userAvatar = userAvatar,
+            userAvatar = { size ->
+                val (url, server) = getAvatarServiceRequest()
+
+                RemoteIcon(
+                    url = url,
+                    server = server,
+                    placeholder = Icons.Outlined.AccountCircle,
+                    contentDescription = "",
+                    modifier = Modifier
+                        .clip(CircleShape)
+                        .size(size)
+                )
+            },
             onDismissRequest = { menuExpanded = false },
             onTrashedPasswordsClick = onTrashedPasswordsClick,
             onLogoutClick = onLogoutClick

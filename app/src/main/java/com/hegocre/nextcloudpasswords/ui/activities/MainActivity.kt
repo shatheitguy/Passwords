@@ -1,5 +1,6 @@
 package com.hegocre.nextcloudpasswords.ui.activities
 
+import com.hegocre.nextcloudpasswords.utils.common.hideFromScreenshots
 import android.app.assist.AssistStructure
 import android.content.Intent
 import android.os.Build
@@ -23,7 +24,6 @@ import com.hegocre.nextcloudpasswords.R
 import com.hegocre.nextcloudpasswords.api.ApiController
 import com.hegocre.nextcloudpasswords.data.user.UserController
 import com.hegocre.nextcloudpasswords.services.autofill.AutofillHelper
-import com.hegocre.nextcloudpasswords.services.autofill.NCPAutofillService
 import com.hegocre.nextcloudpasswords.services.autofill.AssistStructureParser
 import com.hegocre.nextcloudpasswords.ui.components.NCPAppLockWrapper
 import com.hegocre.nextcloudpasswords.ui.components.NextcloudPasswordsApp
@@ -38,7 +38,7 @@ import kotlinx.coroutines.launch
 import com.hegocre.nextcloudpasswords.services.autofill.AutofillData
 import com.hegocre.nextcloudpasswords.services.autofill.PasswordAutofillData
 
-class MainActivity : FragmentActivity() {
+open class MainActivity : FragmentActivity() {
     val passwordsViewModel by viewModels<PasswordsViewModel>()
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -55,23 +55,7 @@ class MainActivity : FragmentActivity() {
         // Moved after login check to avoid unnecessary initialization if redirecting.
         OkHttpRequest.getInstance().initClient(this)
 
-        val autofillData: AutofillData? = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            try {
-                intent.setExtrasClassLoader(AutofillData::class.java.classLoader)
-
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU)
-                    intent.getParcelableExtra(
-                        NCPAutofillService.AUTOFILL_DATA,
-                        AutofillData::class.java
-                    )
-                else
-                    @Suppress("DEPRECATION") intent.getParcelableExtra(NCPAutofillService.AUTOFILL_DATA)
-            } catch (_: RuntimeException) {
-                null
-            }
-        } else {
-            null
-        }
+        val autofillData = readAutofillData()
 
         val replyAutofill: ((String, String, String, String?) -> Unit)? =
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O
@@ -120,6 +104,7 @@ class MainActivity : FragmentActivity() {
                 }.build()
         }
 
+        hideFromScreenshots()
         enableEdgeToEdgeWithoutNavigationBarScrim()
 
         setContent {
@@ -133,6 +118,12 @@ class MainActivity : FragmentActivity() {
             }
         }
     }
+
+    /**
+     * The autofill request to answer, if any. Never read here: other apps can start this activity,
+     * and answering means handing over the login that the user picks.
+     */
+    protected open fun readAutofillData(): AutofillData? = null
 
     private fun logOut() {
         val logOutJob = SupervisorJob()

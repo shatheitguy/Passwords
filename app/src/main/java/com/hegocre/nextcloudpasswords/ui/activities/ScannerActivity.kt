@@ -1,5 +1,6 @@
 package com.hegocre.nextcloudpasswords.ui.activities
 
+import com.hegocre.nextcloudpasswords.utils.common.hideFromScreenshots
 import android.Manifest
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -53,6 +54,7 @@ import java.util.concurrent.atomic.AtomicReference
 class ScannerActivity : FragmentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        hideFromScreenshots()
         enableEdgeToEdgeWithoutNavigationBarScrim()
         setContent {
             NCPAppLockWrapper {

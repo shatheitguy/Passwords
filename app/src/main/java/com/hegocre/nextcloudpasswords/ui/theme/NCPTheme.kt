@@ -27,6 +27,47 @@ import com.materialkolor.PaletteStyle
 import com.materialkolor.dynamicColorScheme
 import com.materialkolor.dynamiccolor.ColorSpec
 
+/** The colours of the logo, used unless the user picks the colours of the server or the system. */
+private fun brandColorScheme(isDark: Boolean, isAmoled: Boolean = false) =
+    seedColorScheme(WineRed, isDark, isAmoled).copy(
+        primary = if (isDark) WineRedOnDark else WineRed,
+        onPrimary = Color.White
+    )
+
+/** White lists and light grey pages with white cards, as in the iPhone app, or their dark versions. */
+private fun ColorScheme.withNeutralSurfaces(isDark: Boolean, isAmoled: Boolean): ColorScheme = when {
+    isDark -> {
+        val background = if (isAmoled) Color.Black else Color(0xFF111113)
+        copy(
+            background = background,
+            onBackground = Color.White,
+            surface = background,
+            onSurface = Color.White,
+            surfaceContainerLowest = background,
+            surfaceContainerLow = Color(0xFF1C1C1E),
+            surfaceContainer = Color(0xFF1C1C1E),
+            surfaceContainerHigh = Color(0xFF2C2C2E),
+            surfaceContainerHighest = Color(0xFF3A3A3C),
+            onSurfaceVariant = Color(0xFFA1A1A8),
+            outlineVariant = Color(0xFF3A3A3C)
+        )
+    }
+
+    else -> copy(
+        background = Color.White,
+        onBackground = Color.Black,
+        surface = Color.White,
+        onSurface = Color.Black,
+        surfaceContainerLowest = Color.White,
+        surfaceContainerLow = Color(0xFFF7F7FA),
+        surfaceContainer = Color(0xFFF2F2F7),
+        surfaceContainerHigh = Color(0xFFECECF1),
+        surfaceContainerHighest = Color(0xFFE5E5EA),
+        onSurfaceVariant = Color(0xFF6C6C70),
+        outlineVariant = Color(0xFFD1D1D6)
+    )
+}
+
 private fun seedColorScheme(seedColor: Color, isDark: Boolean, isAmoled: Boolean = false) =
     dynamicColorScheme(
         seedColor = seedColor,
@@ -44,7 +85,9 @@ fun NextcloudPasswordsTheme(
 
     if (isPreview) {
         NCPMaterialTheme(
-            colorScheme = seedColorScheme(NextcloudBlue, isDark = isSystemInDarkTheme()),
+            colorScheme = isSystemInDarkTheme().let { isDark ->
+                brandColorScheme(isDark).withNeutralSurfaces(isDark, isAmoled = false)
+            },
             content = content
         )
     } else {
@@ -72,23 +115,16 @@ fun NextcloudPasswordsTheme(
             else -> isSystemInDarkTheme()
         }
 
-        val colorScheme = if (useSystemDynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+        val colorScheme = (if (useSystemDynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             when {
-                isAmoled -> dynamicDarkColorScheme(context).copy(
-                    background = Color.Black,
-                    surface = Color.Black
-                )
-
                 isDark -> dynamicDarkColorScheme(context)
                 else -> dynamicLightColorScheme(context)
             }
+        } else if (useNextcloudInstanceColor) {
+            seedColorScheme(instanceColor, isDark, isAmoled)
         } else {
-            seedColorScheme(
-                seedColor = if (useNextcloudInstanceColor) instanceColor else NextcloudBlue,
-                isDark = isDark,
-                isAmoled = isAmoled
-            )
-        }
+            brandColorScheme(isDark, isAmoled)
+        }).withNeutralSurfaces(isDark, isAmoled)
         val view = LocalView.current
 
         if (!view.isInEditMode) {
@@ -125,6 +161,17 @@ private fun NCPMaterialTheme(
 }
 
 fun ColorScheme.isLight() = this.background.luminance() > 0.5
+
+/** Background of pages made of cards, such as the details of a password. */
+val ColorScheme.groupedBackground: Color
+    get() = if (isLight()) surfaceContainer else background
+
+val ColorScheme.groupedCard: Color
+    get() = if (isLight()) surface else surfaceContainer
+
+/** Round buttons and the search field, which float above the content. */
+val ColorScheme.raisedControl: Color
+    get() = if (isLight()) surface else surfaceContainerHigh
 
 val ColorScheme.favoriteColor: Color
     get() {

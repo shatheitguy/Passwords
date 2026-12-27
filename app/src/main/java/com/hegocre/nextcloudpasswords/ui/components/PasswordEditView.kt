@@ -1,5 +1,8 @@
 package com.hegocre.nextcloudpasswords.ui.components
 
+import androidx.compose.material.icons.outlined.Delete
+import androidx.compose.runtime.key
+import com.hegocre.nextcloudpasswords.ui.theme.statusGood
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.LocalOnBackPressedDispatcherOwner
@@ -170,6 +173,7 @@ fun EditablePasswordView(
     autofillData: AutofillData?,
     onGeneratePassword: ((Int, Boolean, Boolean) -> Deferred<String?>)?,
     onSavePassword: () -> Unit,
+    title: String,
     onDeletePassword: (() -> Unit)? = null
 ) {
     val coroutineScope = rememberCoroutineScope()
@@ -236,473 +240,182 @@ fun EditablePasswordView(
         }
     }
 
-    LazyColumn(modifier = Modifier.readableFormWidth()) {
-        item(key = "top_spacer") { Spacer(modifier = Modifier.width(16.dp)) }
+    val save = {
+        if (editablePasswordState.isValid()) onSavePassword() else showFieldErrors = true
+    }
 
-        item(key = "favorite_button") {
-            val contentColor by animateColorAsState(
-                targetValue = if (editablePasswordState.favorite)
-                    MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurface.copy(
-                    alpha = 0.80f
-                ),
-                label = "favoriteContentColor"
-            )
-            val containerColor by animateColorAsState(
-                targetValue = if (editablePasswordState.favorite)
-                    MaterialTheme.colorScheme.favoriteColor.copy(alpha = 0.3f) else MaterialTheme.colorScheme.onSurface.copy(
-                    alpha = 0.12f
-                ),
-                label = "favoriteContentColor"
-            )
-            Button(
-                onClick = { editablePasswordState.favorite = !editablePasswordState.favorite },
-                modifier = Modifier
-                    .padding(bottom = 16.dp)
-                    .padding(horizontal = 16.dp),
-                colors = ButtonDefaults.filledTonalButtonColors(
-                    contentColor = contentColor,
-                    containerColor = containerColor
-                ),
-            ) {
-                Icon(
-                    imageVector = Icons.Default.Star,
-                    contentDescription = stringResource(id = R.string.password_attr_favorite)
-                )
-                Text(
-                    text = stringResource(id = R.string.password_attr_favorite),
-                    modifier = Modifier.padding(horizontal = 8.dp)
-                )
-            }
-        }
-
+    EditForm(title = title, isUpdating = isUpdating, onSave = save) {
         item(key = "password_label") {
-            OutlinedTextField(
-                state = editablePasswordState.label,
-                label = { Text(text = stringResource(id = R.string.password_folder_attr_label)) },
-                lineLimits = TextFieldLineLimits.SingleLine,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(bottom = 16.dp)
-                    .padding(horizontal = 16.dp),
-                isError = showFieldErrors && editablePasswordState.label.text.isBlank(),
-                supportingText = if (showFieldErrors && editablePasswordState.label.text.isBlank()) {
-                    {
-                        Text(text = stringResource(id = R.string.error_field_cannot_be_empty))
-                    }
-                } else null,
-                colors = OutlinedTextFieldDefaults.tonalColors().copy(
-                    focusedContainerColor = Color.Transparent,
-                    unfocusedContainerColor = Color.Transparent
-                ),
-                shape = OutlinedTextFieldDefaults.roundedShape,
-                labelPosition = TextFieldLabelPosition.Inside()
-            )
+            GroupedCard {
+                CardTextField(
+                    state = editablePasswordState.label,
+                    label = stringResource(id = R.string.password_folder_attr_label),
+                    error = stringResource(id = R.string.error_field_cannot_be_empty)
+                        .takeIf { showFieldErrors && editablePasswordState.label.text.isBlank() }
+                )
+                CardDivider()
+                CardTextField(
+                    state = editablePasswordState.url,
+                    label = stringResource(id = R.string.password_attr_url),
+                    keyboardType = KeyboardType.Uri,
+                    error = stringResource(id = R.string.error_enter_valid_url)
+                        .takeIf { showFieldErrors && !editablePasswordState.url.text.toString().isValidURL() }
+                )
+            }
         }
 
-        item(key = "password_username") {
-            OutlinedTextField(
-                state = editablePasswordState.username,
-                label = { Text(text = stringResource(id = R.string.password_attr_username)) },
-                lineLimits = TextFieldLineLimits.SingleLine,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(bottom = 16.dp)
-                    .padding(horizontal = 16.dp),
-                colors = OutlinedTextFieldDefaults.tonalColors().copy(
-                    focusedContainerColor = Color.Transparent,
-                    unfocusedContainerColor = Color.Transparent
-                ),
-                shape = OutlinedTextFieldDefaults.roundedShape,
-                labelPosition = TextFieldLabelPosition.Inside()
-            )
-        }
+        item(key = "password_account") {
+            var showGenerateDialog by remember { mutableStateOf(false) }
+            var isGenerating by remember { mutableStateOf(false) }
 
-
-        item(key = "password_password") {
-            var showPassword by rememberSaveable {
-                mutableStateOf(false)
-            }
-
-            var showGenerateDialog by remember {
-                mutableStateOf(false)
-            }
-
-            var isGenerating by rememberSaveable {
-                mutableStateOf(false)
-            }
-
-            OutlinedSecureTextField(
-                state  = editablePasswordState.password,
-                textStyle = LocalTextStyle.current.copy(fontFamily = FontFamily(Font(R.font.dejavu_sans_mono))),
-                label = { Text(text = stringResource(id = R.string.password_attr_password)) },
-                trailingIcon = {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        if (isGenerating) {
-                            CircularProgressIndicator(
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                strokeWidth = 2.dp,
-                                modifier = Modifier.size(20.dp)
-                            )
-                        }
-
-                        IconButton(onClick = { showPassword = !showPassword }) {
+            GroupedCard(title = stringResource(id = R.string.password_section_account)) {
+                CardTextField(
+                    state = editablePasswordState.username,
+                    label = stringResource(id = R.string.password_attr_username)
+                )
+                CardDivider()
+                CardSecretTextField(
+                    state = editablePasswordState.password,
+                    label = stringResource(id = R.string.password_attr_password),
+                    error = stringResource(id = R.string.error_field_cannot_be_empty)
+                        .takeIf { showFieldErrors && editablePasswordState.password.text.isBlank() }
+                ) {
+                    if (isGenerating) {
+                        CircularProgressIndicator(
+                            strokeWidth = 2.dp,
+                            modifier = Modifier.padding(14.dp).size(20.dp)
+                        )
+                    } else if (onGeneratePassword != null) {
+                        IconButton(onClick = { showGenerateDialog = true }) {
                             Icon(
-                                imageVector = if (showPassword)
-                                    Icons.Filled.VisibilityOff else Icons.Filled.Visibility,
-                                contentDescription = stringResource(R.string.text_input_show_password_toggle)
+                                imageVector = Icons.Default.Casino,
+                                contentDescription = stringResource(id = R.string.action_generate_password)
                             )
                         }
-
-                        if (onGeneratePassword != null) {
-                            IconButton(onClick = {
-                                showGenerateDialog = true
-                            }) {
-                                Icon(
-                                    imageVector = Icons.Default.Casino,
-                                    contentDescription = stringResource(id = R.string.action_generate_password)
-                                )
-                            }
-                        }
-
                     }
-                },
-                keyboardOptions = KeyboardOptions.Default.copy(keyboardType = KeyboardType.Password),
-                textObfuscationMode = if (showPassword) TextObfuscationMode.Visible else TextObfuscationMode.System,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(bottom = 16.dp)
-                    .padding(horizontal = 16.dp),
-                isError = showFieldErrors && editablePasswordState.password.text.isBlank(),
-                supportingText = if (showFieldErrors && editablePasswordState.password.text.isBlank()) {
-                    {
-                        Text(text = stringResource(id = R.string.error_field_cannot_be_empty))
+                }
+                CardDivider()
+                CardField(
+                    label = stringResource(R.string.otp_title),
+                    onClick = { showOtpDialog = true }
+                ) {
+                    if (currentOtp?.secret.isNullOrBlank()) {
+                        Text(
+                            text = stringResource(R.string.otp_not_configured),
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    } else {
+                        Text(
+                            text = stringResource(R.string.otp_configured),
+                            color = MaterialTheme.colorScheme.statusGood
+                        )
                     }
-                } else null,
-                colors = OutlinedTextFieldDefaults.tonalColors().copy(
-                    focusedContainerColor = Color.Transparent,
-                    unfocusedContainerColor = Color.Transparent
-                ),
-                shape = OutlinedTextFieldDefaults.roundedShape,
-                labelPosition = TextFieldLabelPosition.Inside()
-            )
+                }
+            }
 
-            if (showGenerateDialog) {
+            if (showGenerateDialog && onGeneratePassword != null) {
                 PasswordGenerationDialog(
                     onGenerate = { strength, includeDigits, includeSymbols ->
-                        if (onGeneratePassword != null) {
-                            coroutineScope.launch {
-                                isGenerating = true
-                                val generatedPassword = onGeneratePassword(
-                                    strength, includeDigits, includeSymbols
-                                ).await()
-                                if (generatedPassword == null) {
-                                    Toast.makeText(
-                                        context,
-                                        R.string.error_could_not_generate_password,
-                                        Toast.LENGTH_LONG
-                                    ).show()
-                                } else {
-                                    editablePasswordState.password.setTextAndPlaceCursorAtEnd(generatedPassword)
-                                }
-                                isGenerating = false
-                            }
-                            showGenerateDialog = false
-                        }
-                    },
-                    onDismissRequest = {
                         showGenerateDialog = false
-                    }
+                        coroutineScope.launch {
+                            isGenerating = true
+                            val generatedPassword = onGeneratePassword(
+                                strength, includeDigits, includeSymbols
+                            ).await()
+                            if (generatedPassword == null) {
+                                Toast.makeText(
+                                    context,
+                                    R.string.error_could_not_generate_password,
+                                    Toast.LENGTH_LONG
+                                ).show()
+                            } else {
+                                editablePasswordState.password.setTextAndPlaceCursorAtEnd(generatedPassword)
+                            }
+                            isGenerating = false
+                        }
+                    },
+                    onDismissRequest = { showGenerateDialog = false }
                 )
             }
         }
 
-        item (key = "password_otp") {
-            OutlinedClickableTextField(
-                state = otpState,
-                label = stringResource(R.string.otp_title),
-                onClick = {
-                    showOtpDialog = true
-                },
-                outputTransformation = {
-                    replace(
-                        0, length,
-                        '\u2022'.toString().repeat(currentOtp?.secret?.length ?: 0)
-                    )
-                },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(bottom = 16.dp)
-                    .padding(horizontal = 16.dp),
-                textStyle = LocalTextStyle.current.copy(fontFamily = FontFamily(Font(R.font.dejavu_sans_mono))),
-            )
-        }
-
-        item(key = "password_url") {
-            OutlinedTextField(
-                state = editablePasswordState.url,
-                label = { Text(text = stringResource(id = R.string.password_attr_url)) },
-                lineLimits = TextFieldLineLimits.SingleLine,
-                keyboardOptions = KeyboardOptions.Default.copy(keyboardType = KeyboardType.Uri),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(bottom = 16.dp)
-                    .padding(horizontal = 16.dp),
-                isError = showFieldErrors && !editablePasswordState.url.text.toString().isValidURL(),
-                supportingText = if (showFieldErrors && !editablePasswordState.url.text.toString().isValidURL()) {
-                    {
-                        Text(text = stringResource(id = R.string.error_enter_valid_url))
+        item(key = "password_custom_fields") {
+            GroupedCard(title = stringResource(id = R.string.password_section_custom_fields)) {
+                editablePasswordState.customFields.forEachIndexed { index, (type, label, value) ->
+                    if (label == OTP.CUSTOM_FIELD_LABEL) return@forEachIndexed
+                    // Keyed by its text, so that removing a field does not hand its state to the next one
+                    key(value) {
+                        CustomTextField(
+                            type = type,
+                            label = label,
+                            value = value,
+                            showError = showFieldErrors,
+                            onDelete = { editablePasswordState.customFields.removeAt(index) }
+                        )
                     }
-                } else null,
-                colors = OutlinedTextFieldDefaults.tonalColors().copy(
-                    focusedContainerColor = Color.Transparent,
-                    unfocusedContainerColor = Color.Transparent
-                ),
-                shape = OutlinedTextFieldDefaults.roundedShape,
-                labelPosition = TextFieldLabelPosition.Inside()
-            )
-        }
-
-        item(key = "password_folder") {
-            val topLevelFolderLabel = stringResource(R.string.top_level_folder_name)
-            OutlinedClickableTextField(
-                state = editablePasswordState.folder,
-                outputTransformation = {
-                    val label = if (editablePasswordState.folder.text == FoldersApi.DEFAULT_FOLDER_UUID) {
-                        topLevelFolderLabel
-                    } else {
-                        folders.firstOrNull { it.id == editablePasswordState.folder.text }?.label ?: topLevelFolderLabel
-                    }
-                    replace(0, length, label)
-                },
-                label = stringResource(id = R.string.folder),
-                onClick = {
-                    showFolderDialog = true
-                },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(bottom = 16.dp)
-                    .padding(horizontal = 16.dp)
-            )
-        }
-
-        items(
-            items = editablePasswordState.customFields.withIndex().filterNot { it.value.second == OTP.CUSTOM_FIELD_LABEL },
-            key = { field -> "${field.index}_password_custom_${field.value.second}" }) { (index, customField) ->
-
-            if (customField.first == CustomField.TYPE_SECRET) {
-                var showValue by rememberSaveable { mutableStateOf(false) }
-
-                OutlinedSecureTextField(
-                    state = customField.third,
-                    label = { Text(text = customField.second) },
-                    textStyle = LocalTextStyle.current.copy(fontFamily = FontFamily(Font(R.font.dejavu_sans_mono))),
-                    trailingIcon = {
-                        Row {
-                            IconButton(onClick = { showValue = !showValue }) {
-                                Icon(
-                                    imageVector = if (showValue)
-                                        Icons.Filled.VisibilityOff else Icons.Filled.Visibility,
-                                    contentDescription = stringResource(R.string.text_input_show_password_toggle)
-                                )
-                            }
-                            IconButton(onClick = { editablePasswordState.customFields.removeAt(index) }) {
-                                Icon(
-                                    imageVector = Icons.Default.Delete,
-                                    contentDescription = stringResource(R.string.action_delete)
-                                )
-                            }
-                        }
-                    },
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(bottom = 16.dp)
-                        .padding(horizontal = 16.dp),
-                    textObfuscationMode = if (showValue) TextObfuscationMode.Visible else TextObfuscationMode.System,
-                    colors = OutlinedTextFieldDefaults.tonalColors().copy(
-                        focusedContainerColor = Color.Transparent,
-                        unfocusedContainerColor = Color.Transparent
-                    ),
-                    shape = OutlinedTextFieldDefaults.roundedShape,
-                    labelPosition = TextFieldLabelPosition.Inside()
-                )
-            } else {
-                OutlinedTextField(
-                    state = customField.third,
-                    label = { Text(text = customField.second) },
-                    lineLimits = TextFieldLineLimits.SingleLine,
-                    trailingIcon = {
-                        Row {
-                            IconButton(onClick = { editablePasswordState.customFields.removeAt(index) }) {
-                                Icon(
-                                    imageVector = Icons.Default.Delete,
-                                    contentDescription = stringResource(R.string.action_delete)
-                                )
-                            }
-                        }
-                    },
-                    keyboardOptions = KeyboardOptions.Default.copy(
-                        keyboardType = when (customField.first) {
-                            CustomField.TYPE_EMAIL -> KeyboardType.Email
-                            CustomField.TYPE_URL -> KeyboardType.Uri
-                            else -> KeyboardType.Text
-                        }
-                    ),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(bottom = 16.dp)
-                        .padding(horizontal = 16.dp),
-                    isError = when (customField.first) {
-                        CustomField.TYPE_URL -> showFieldErrors && !customField.third.text.toString().isValidURL()
-                        CustomField.TYPE_EMAIL -> showFieldErrors && !customField.third.text.toString().isValidEmail()
-                        else -> false
-                    },
-                    supportingText = when (customField.first) {
-                        CustomField.TYPE_URL -> {
-                            if (showFieldErrors && !customField.third.text.toString().isValidURL()) {
-                                {
-                                    Text(text = stringResource(id = R.string.error_enter_valid_url))
-                                }
-                            } else null
-                        }
-
-                        CustomField.TYPE_EMAIL -> {
-                            if (showFieldErrors && !customField.third.text.toString().isValidEmail()) {
-                                {
-                                    Text(text = stringResource(id = R.string.error_enter_valid_email))
-                                }
-                            } else null
-                        }
-
-                        else -> null
-                    },
-                    colors = OutlinedTextFieldDefaults.tonalColors().copy(
-                        focusedContainerColor = Color.Transparent,
-                        unfocusedContainerColor = Color.Transparent
-                    ),
-                    shape = OutlinedTextFieldDefaults.roundedShape,
-                    labelPosition = TextFieldLabelPosition.Inside()
+                    CardDivider()
+                }
+                CardAction(
+                    text = stringResource(id = R.string.action_add_custom_field),
+                    onClick = { showAddCustomFieldDialog = true }
                 )
             }
-
         }
 
         item(key = "password_notes") {
-            OutlinedTextField(
-                state = editablePasswordState.notes,
-                label = { Text(text = stringResource(id = R.string.password_attr_notes)) },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(bottom = 24.dp)
-                    .padding(horizontal = 16.dp),
-                colors = OutlinedTextFieldDefaults.tonalColors().copy(
-                    focusedContainerColor = Color.Transparent,
-                    unfocusedContainerColor = Color.Transparent
-                ),
-                shape = OutlinedTextFieldDefaults.roundedShape,
-                labelPosition = TextFieldLabelPosition.Inside()
-            )
+            GroupedCard {
+                CardTextField(
+                    state = editablePasswordState.notes,
+                    label = stringResource(id = R.string.password_attr_notes),
+                    lineLimits = TextFieldLineLimits.MultiLine(minHeightInLines = 3)
+                )
+            }
         }
 
-        item(key = "custom_field_add") {
-            Button(
-                onClick = { showAddCustomFieldDialog = true },
-                content = {
-                    Text(text = stringResource(id = R.string.action_add_custom_field))
-                },
-                colors = ButtonDefaults.filledTonalButtonColors(),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(bottom = 8.dp)
-                    .padding(horizontal = 16.dp)
-            )
-        }
-
-        item(key = "password_save") {
-            Button(
-                onClick = {
-                    if (!editablePasswordState.isValid()) {
-                        showFieldErrors = true
-                    } else {
-                        onSavePassword()
-                    }
-                },
-                content = {
-                    if (isUpdating) {
-                        CircularProgressIndicator(
-                            color = MaterialTheme.colorScheme.primary,
-                            strokeWidth = 2.dp,
-                            modifier = Modifier.size(16.dp)
-                        )
-                    } else {
-                        Text(text = stringResource(id = R.string.action_save))
-                    }
-                },
-                enabled = !isUpdating,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp)
-            )
+        item(key = "password_metadata") {
+            GroupedCard(title = stringResource(id = R.string.password_section_metadata)) {
+                CardField(
+                    label = stringResource(id = R.string.folder),
+                    onClick = { showFolderDialog = true }
+                ) {
+                    Text(text = folderLabel(editablePasswordState.folder.text.toString(), folders))
+                }
+                CardDivider()
+                CardSwitch(
+                    text = stringResource(id = R.string.password_attr_favorite),
+                    checked = editablePasswordState.favorite,
+                    onCheckedChange = { editablePasswordState.favorite = it }
+                )
+            }
         }
 
         if (autofillData != null && autofillData.isAutofill()) {
             item(key = "password_save_autofill") {
-                Button(
-                    onClick = {
-                        if (!editablePasswordState.isValid()) {
-                            showFieldErrors = true
-                        } else {
-                            editablePasswordState.replyAutofill = true
-                            onSavePassword()
+                GroupedCard {
+                    CardAction(
+                        text = stringResource(id = R.string.action_save_autofill),
+                        enabled = !isUpdating,
+                        onClick = {
+                            if (editablePasswordState.isValid()) editablePasswordState.replyAutofill = true
+                            save()
                         }
-                    },
-                    content = {
-                        if (isUpdating) {
-                            CircularProgressIndicator(
-                                color = MaterialTheme.colorScheme.primary,
-                                strokeWidth = 2.dp,
-                                modifier = Modifier.size(16.dp)
-                            )
-                        } else {
-                            Text(text = stringResource(id = R.string.action_save_autofill))
-                        }
-                    },
-                    enabled = !isUpdating,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(top = 8.dp)
-                        .padding(horizontal = 16.dp)
-                )
-            }
-        }
-
-        if (onDeletePassword != null) {
-            item(key = "password_delete") {
-                if (!isUpdating) {
-                    Button(
-                        onClick = { showDeleteDialog = true },
-                        colors = ButtonDefaults.outlinedButtonColors(
-                            contentColor = MaterialTheme.colorScheme.error
-                        ),
-                        content = {
-                            Text(text = stringResource(id = R.string.action_delete_password))
-                        },
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(top = 8.dp)
-                            .padding(horizontal = 16.dp)
                     )
                 }
             }
         }
 
-        item(key = "bottom_spacer") {
-            Spacer(
-                modifier = Modifier
-                    .windowInsetsBottomHeight(WindowInsets.ime.add(WindowInsets.navigationBars))
-                    .padding(bottom = 16.dp)
-            )
+        if (onDeletePassword != null) {
+            item(key = "password_delete") {
+                GroupedCard {
+                    CardAction(
+                        text = stringResource(id = R.string.action_delete_password),
+                        color = MaterialTheme.colorScheme.error,
+                        enabled = !isUpdating,
+                        onClick = { showDeleteDialog = true }
+                    )
+                }
+            }
         }
-
     }
 
     if (showDeleteDialog) {
@@ -778,6 +491,52 @@ fun EditablePasswordView(
     }
 }
 
+/** The name of the folder with the given [id], or of the top level one if there is none. */
+@Composable
+fun folderLabel(id: String, folders: List<Folder>): String =
+    folders.firstOrNull { it.id == id && it.id != FoldersApi.DEFAULT_FOLDER_UUID }?.label
+        ?: stringResource(R.string.top_level_folder_name)
+
+@Composable
+private fun CustomTextField(
+    type: String,
+    label: String,
+    value: TextFieldState,
+    showError: Boolean,
+    onDelete: () -> Unit
+) {
+    val deleteButton = @Composable {
+        IconButton(onClick = onDelete) {
+            Icon(
+                imageVector = Icons.Outlined.Delete,
+                contentDescription = stringResource(R.string.action_delete)
+            )
+        }
+    }
+    if (type == CustomField.TYPE_SECRET) {
+        CardSecretTextField(state = value, label = label, trailing = deleteButton)
+        return
+    }
+    CardTextField(
+        state = value,
+        label = label,
+        keyboardType = when (type) {
+            CustomField.TYPE_EMAIL -> KeyboardType.Email
+            CustomField.TYPE_URL -> KeyboardType.Uri
+            else -> KeyboardType.Text
+        },
+        error = when {
+            !showError -> null
+            type == CustomField.TYPE_URL && !value.text.toString().isValidURL() ->
+                stringResource(id = R.string.error_enter_valid_url)
+            type == CustomField.TYPE_EMAIL && !value.text.toString().isValidEmail() ->
+                stringResource(id = R.string.error_enter_valid_email)
+            else -> null
+        },
+        trailing = deleteButton
+    )
+}
+
 @Preview
 @Composable
 fun PasswordEditPreview() {
@@ -803,6 +562,7 @@ fun PasswordEditPreview() {
                 folders = listOf(),
                 isUpdating = false,
                 autofillData = null,
+                title = stringResource(R.string.screen_new_password),
                 onSavePassword = { },
                 onDeletePassword = { },
                 onGeneratePassword = null

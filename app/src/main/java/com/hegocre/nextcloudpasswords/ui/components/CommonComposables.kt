@@ -168,54 +168,6 @@ fun OutlinedSecureTextFieldWithCaption(
 }
 
 @Composable
-fun OutlinedClickableTextField(
-    state: TextFieldState,
-    label: String,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-    outputTransformation: OutputTransformation? = null,
-    textStyle: TextStyle = LocalTextStyle.current
-) {
-    val interactionSource = remember { MutableInteractionSource() }
-
-    Box {
-        InterceptPlatformTextInput(interceptor = { _, _ ->
-            awaitCancellation()
-        }) {
-            OutlinedTextField(
-                state = state,
-                label = { Text(text = label) },
-                modifier = modifier,
-                inputTransformation = InputTransformation {
-                    revertAllChanges()
-                },
-                outputTransformation = outputTransformation,
-                lineLimits = TextFieldLineLimits.SingleLine,
-                readOnly = true,
-                textStyle = textStyle,
-                colors = OutlinedTextFieldDefaults.tonalColors().copy(
-                    focusedContainerColor = Color.Transparent,
-                    unfocusedContainerColor = Color.Transparent,
-                    cursorColor = Color.Transparent
-                ),
-                shape = OutlinedTextFieldDefaults.roundedShape,
-                labelPosition = TextFieldLabelPosition.Inside()
-            )
-        }
-        Box(
-            modifier = Modifier
-                .matchParentSize()
-                .clickable(
-                    onClick = onClick,
-                    interactionSource = interactionSource,
-                    indication = null
-                ),
-
-            )
-    }
-}
-
-@Composable
 fun RemoteIcon(
     url: String,
     server: Server,

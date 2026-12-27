@@ -1,15 +1,18 @@
 package com.hegocre.nextcloudpasswords.ui.components
 
+import com.hegocre.nextcloudpasswords.data.password.toUpdatedPassword
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material.icons.filled.GppBad
+import androidx.compose.material.icons.filled.GppMaybe
+import androidx.compose.material.icons.filled.VerifiedUser
+import androidx.compose.material.icons.outlined.Folder
 import android.widget.Toast
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
@@ -23,14 +26,11 @@ import androidx.compose.foundation.layout.windowInsetsBottomHeight
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyListState
-import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Autorenew
-import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.outlined.Lock
-import androidx.compose.material.icons.twotone.Security
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -54,8 +54,6 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.ColorFilter
-import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
@@ -85,53 +83,33 @@ fun MixedLazyColumn(
     passwords: List<Password> = listOf(),
     folders: List<Folder> = listOf(),
     onPasswordClick: ((Password) -> Unit)? = null,
-    onPasswordLongClick: ((Password) -> Unit)? = null,
+    passwordActions: (Password) -> List<RowAction> = { emptyList() },
     onFolderClick: ((Folder) -> Unit)? = null,
-    onFolderLongClick: ((Folder) -> Unit)? = null,
+    folderActions: (Folder) -> List<RowAction> = { emptyList() },
     shouldShowIcon: Boolean = false,
+    showStatus: Boolean = false,
     getFaviconServiceRequest: ((String) -> Pair<String, Server>)? = null,
     folderPasswordCounts: Map<String, Int>? = null
 ) {
-    val listState = rememberLazyListState()
-    val knobRatio = (10f / (passwords.size + folders.size)).coerceIn(0f, 1f)
-    LazyColumn(
-        modifier = Modifier
-            .fillMaxSize()
-            .then(
-                if (knobRatio == 1f) Modifier else Modifier.scrollbar(
-                    state = listState,
-                    horizontal = false,
-                    visibleAlpha = 0.5f,
-                    fixedKnobRatio = knobRatio,
-                    knobCornerRadius = 0.dp
-                )
-            ),
-        state = listState,
-        contentPadding = SegmentedListPadding,
-        verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)
-    ) {
-        val folderCount = folders.size
-        val rowCount = folderCount + (passwords.size)
-        itemsIndexed(items = folders, key = { _, folder -> "folder_${folder.id}" }) { index, folder ->
+    EntryLazyColumn(count = passwords.size + folders.size) {
+        items(items = folders, key = { folder -> "folder_${folder.id}" }) { folder ->
             FolderRow(
                 folder = folder,
                 passwordCount = folderPasswordCounts?.let { folderPasswordCounts[folder.id] ?: 0 },
                 onFolderClick = onFolderClick,
-                onFolderLongClick = onFolderLongClick,
-                modifier = Modifier.clip(segmentedRowShape(index, rowCount))
+                actions = { folderActions(folder) }
             )
         }
-        itemsIndexed(items = passwords, key = { _, password -> "password_${password.id}" }) { index, password ->
+        items(items = passwords, key = { password -> "password_${password.id}" }) { password ->
             PasswordRow(
                 password = password,
                 shouldShowIcon = shouldShowIcon,
+                showStatus = showStatus,
                 onPasswordClick = onPasswordClick,
-                onPasswordLongClick = onPasswordLongClick,
-                getFaviconServiceRequest = getFaviconServiceRequest,
-                modifier = Modifier.clip(segmentedRowShape(folderCount + index, rowCount))
+                actions = { passwordActions(password) },
+                getFaviconServiceRequest = getFaviconServiceRequest
             )
         }
-        navigationBarSpace()
     }
 }
 
@@ -143,8 +121,23 @@ fun OTPLazyColumn(
     shouldShowIcon: Boolean = false,
     getFaviconServiceRequest: ((String) -> Pair<String, Server>)? = null,
 ) {
+    EntryLazyColumn(count = passwords.size) {
+        items(items = passwords, key = { password -> password.id }) { password ->
+            PasswordOTPRow(
+                password = password,
+                shouldShowIcon = shouldShowIcon,
+                onPasswordLongClick = onPasswordLongClick,
+                getFaviconServiceRequest = getFaviconServiceRequest,
+                updatePassword = updatePassword
+            )
+        }
+    }
+}
+
+@Composable
+private fun EntryLazyColumn(count: Int, content: LazyListScope.() -> Unit) {
     val listState = rememberLazyListState()
-    val knobRatio = (10f / passwords.size).coerceIn(0f, 1f)
+    val knobRatio = (10f / count).coerceIn(0f, 1f)
     LazyColumn(
         modifier = Modifier
             .fillMaxSize()
@@ -157,108 +150,76 @@ fun OTPLazyColumn(
                     knobCornerRadius = 0.dp
                 )
             ),
-        state = listState,
-        contentPadding = SegmentedListPadding,
-        verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)
+        state = listState
     ) {
-        itemsIndexed(items = passwords, key = { _, password -> password.id }) { index, password ->
-            PasswordOTPRow(
-                password = password,
-                shouldShowIcon = shouldShowIcon,
-                onPasswordLongClick = onPasswordLongClick,
-                getFaviconServiceRequest = getFaviconServiceRequest,
-                updatePassword = updatePassword,
-                modifier = Modifier.clip(segmentedRowShape(index, passwords.size))
-            )
-        }
-        navigationBarSpace()
+        content()
+        // The list scrolls under the navigation bar, so its last row must still be able to clear it
+        item { Spacer(modifier = Modifier.windowInsetsBottomHeight(WindowInsets.navigationBars)) }
     }
 }
 
-// Rows are drawn as one segmented group on a tinted background, as in Material 3 Expressive lists
-private val SegmentedListPadding = PaddingValues(horizontal = 8.dp, vertical = 8.dp)
-
-// The list scrolls under the navigation bar, so its last row must still be able to clear it
-private fun LazyListScope.navigationBarSpace() {
-    item { Spacer(modifier = Modifier.windowInsetsBottomHeight(WindowInsets.navigationBars)) }
+@Composable
+fun SiteIcon(
+    password: Password,
+    getFaviconServiceRequest: (String) -> Pair<String, Server>,
+    modifier: Modifier = Modifier
+) {
+    val (url, server) = remember(password.url, password.label, getFaviconServiceRequest) {
+        getFaviconServiceRequest(password.url.ifBlank { password.label })
+    }
+    RemoteIcon(
+        url = url,
+        server = server,
+        placeholder = Icons.Outlined.Lock,
+        contentDescription = stringResource(R.string.content_description_site_favicon),
+        modifier = modifier
+            .clip(RoundedCornerShape(8.dp))
+            .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+            .padding(4.dp)
+            .clip(RoundedCornerShape(5.dp))
+    )
 }
 
+/** The shield for the security status given by the server, or nothing if it was not checked. */
 @Composable
-private fun segmentedRowShape(index: Int, count: Int): Shape =
-    ListItemDefaults.segmentedShapes(index = index, count = count).shape
+fun SecurityStatusIcon(password: Password, modifier: Modifier = Modifier) {
+    val (icon, tint) = when (password.status) {
+        0 -> Icons.Filled.VerifiedUser to MaterialTheme.colorScheme.statusGood
+        1 -> Icons.Filled.GppMaybe to MaterialTheme.colorScheme.statusWeak
+        2 -> Icons.Filled.GppBad to MaterialTheme.colorScheme.statusBreached
+        else -> return
+    }
+    Icon(
+        imageVector = icon,
+        contentDescription = stringResource(id = R.string.password_attr_security_status),
+        tint = tint,
+        modifier = modifier
+    )
+}
 
 @Composable
 fun PasswordRow(
     password: Password,
     modifier: Modifier = Modifier,
     shouldShowIcon: Boolean = false,
+    showStatus: Boolean = false,
     onPasswordClick: ((Password) -> Unit)? = null,
-    onPasswordLongClick: ((Password) -> Unit)? = null,
+    actions: () -> List<RowAction> = { emptyList() },
     getFaviconServiceRequest: ((String) -> Pair<String, Server>)? = null,
 ) {
-    ListItem(
-        verticalAlignment = CenterVertically,
-        modifier = modifier
-            .combinedClickable(
-                onClick = {
-                    onPasswordClick?.invoke(password)
-                },
-                onLongClick = {
-                    onPasswordLongClick?.invoke(password)
-                }
-            ),
-        content = {
-            Text(
-                text = password.label,
-            )
+    EntryRow(
+        title = password.label,
+        subtitle = password.username,
+        isFavorite = password.favorite,
+        onClick = { onPasswordClick?.invoke(password) },
+        actions = actions,
+        leading = if (shouldShowIcon && getFaviconServiceRequest != null) {
+            { SiteIcon(password, getFaviconServiceRequest, Modifier.size(RowIconSize)) }
+        } else null,
+        details = {
+            if (showStatus) SecurityStatusIcon(password, Modifier.padding(start = 8.dp).size(22.dp))
         },
-        supportingContent = if (password.username.isNotBlank()) {
-            {
-                Text(
-                    text = password.username,
-                )
-            }
-        } else null,
-        trailingContent = if (password.status != 3) {
-            {
-                Icon(
-                    imageVector = Icons.TwoTone.Security,
-                    contentDescription = stringResource(id = R.string.password_attr_security_status),
-                    modifier = Modifier
-                        .size(40.dp)
-                        .padding(all = 8.dp),
-                    tint = (when (password.status) {
-                        0 -> MaterialTheme.colorScheme.statusGood
-                        1 -> MaterialTheme.colorScheme.statusWeak
-                        2 -> MaterialTheme.colorScheme.statusBreached
-                        else -> Color.Unspecified
-                    })
-                )
-            }
-        } else null,
-        leadingContent = if (shouldShowIcon) {
-            {
-                getFaviconServiceRequest?.let { faviconServiceRequest ->
-                    val (url, server) = remember (
-                        password.url,
-                        password.label,
-                        faviconServiceRequest
-                    ) {
-                        faviconServiceRequest(password.url.ifBlank { password.label })
-                    }
-                    RemoteIcon(
-                        url = url,
-                        server = server,
-                        placeholder = Icons.Outlined.Lock,
-                        contentDescription = stringResource(R.string.content_description_site_favicon),
-                        modifier = Modifier
-                            .size(45.dp)
-                            .padding(all = 8.dp)
-                            .clip(RoundedCornerShape(4.dp))
-                    )
-                }
-            }
-        } else null,
+        modifier = modifier
     )
 }
 
@@ -335,21 +296,7 @@ fun PasswordOTPRow(
                     leadingContent = if (shouldShowIcon) {
                         {
                             getFaviconServiceRequest?.let { faviconServiceRequest ->
-                                val (url, server) = remember (
-                                    password.url, password.label, faviconServiceRequest
-                                ) {
-                                    faviconServiceRequest(password.url.ifBlank { password.label })
-                                }
-                                RemoteIcon(
-                                    url = url,
-                                    server = server,
-                                    placeholder = Icons.Outlined.Lock,
-                                    contentDescription = stringResource(R.string.content_description_site_favicon),
-                                    modifier = Modifier
-                                        .size(45.dp)
-                                        .padding(all = 8.dp)
-                                        .clip(RoundedCornerShape(4.dp))
-                                )
+                                SiteIcon(password, faviconServiceRequest, Modifier.size(RowIconSize))
                             }
                         }
                     } else null,
@@ -386,23 +333,7 @@ fun PasswordOTPRow(
                                                     )
                                                     val encodedCustomFields = Json.encodeToString(newCustomFields)
 
-                                                    val updatedPassword = UpdatedPassword(
-                                                        id = password.id,
-                                                        revision = password.revision,
-                                                        password = password.password,
-                                                        label = password.label,
-                                                        username = password.username,
-                                                        url = password.url,
-                                                        notes = password.notes,
-                                                        customFields = encodedCustomFields,
-                                                        hash = password.hash,
-                                                        cseType = "none",
-                                                        cseKey = "",
-                                                        folder = password.folder,
-                                                        edited = password.edited,
-                                                        hidden = password.hidden,
-                                                        favorite = password.favorite
-                                                    )
+                                                    val updatedPassword = password.toUpdatedPassword(customFields = encodedCustomFields)
 
                                                     updatePassword(
                                                         updatedPassword,
@@ -449,9 +380,7 @@ fun PasswordOTPRow(
                         }
                     },
                     colors = ListItemDefaults.colors(containerColor = Color.Transparent),
-                    // The background is drawn around the extra vertical padding, so the row fills its card
                     modifier = modifier
-                        .background(MaterialTheme.colorScheme.surface)
                         .combinedClickable(
                             onClick = {
                                 context.copyToClipboard(code, isSensitive = true)
@@ -503,47 +432,32 @@ fun FolderRow(
     modifier: Modifier = Modifier,
     passwordCount: Int? = null,
     onFolderClick: ((Folder) -> Unit)? = null,
-    onFolderLongClick: ((Folder) -> Unit)? = null,
+    actions: () -> List<RowAction> = { emptyList() },
     containerColor: Color? = null
 ) {
-    ListItem(
-        verticalAlignment = CenterVertically,
-        leadingContent = {
-            Image(
-                imageVector = Icons.Filled.Folder,
+    EntryRow(
+        title = folder.label,
+        isFavorite = folder.favorite,
+        onClick = { onFolderClick?.invoke(folder) },
+        actions = actions,
+        leading = {
+            Icon(
+                imageVector = Icons.Outlined.Folder,
                 contentDescription = stringResource(R.string.content_description_folder_icon),
-                colorFilter = ColorFilter.tint(MaterialTheme.colorScheme.primary),
-                modifier = Modifier
-                    .size(45.dp)
-                    .padding(8.dp)
+                tint = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.size(RowIconSize)
             )
         },
-        content = {
-            Text(text = folder.label)
-        },
-        trailingContent = passwordCount?.let { count ->
-            {
+        details = {
+            passwordCount?.let { count ->
                 Text(
                     text = count.toString(),
-                    style = MaterialTheme.typography.labelLarge,
+                    style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
         },
-        modifier = modifier
-            .combinedClickable(
-                onClick = {
-                    onFolderClick?.invoke(folder)
-                },
-                onLongClick = {
-                    onFolderLongClick?.invoke(folder)
-                }
-            ),
-        colors = ListItemDefaults.colors()
-            .copy(
-                containerColor = containerColor ?: ListItemDefaults.colors().containerColor,
-                draggedContainerColor = ListItemDefaults.colors().draggedContainerColor
-            )
+        modifier = modifier.background(containerColor ?: Color.Transparent)
     )
 }
 

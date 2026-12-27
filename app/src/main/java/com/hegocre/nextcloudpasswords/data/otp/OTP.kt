@@ -39,16 +39,7 @@ data class OTP(
         val secret = decodeBase32(secret)
 
         if (type == Type.TOTP) {
-            val config = TimeBasedOneTimePasswordConfig(
-                timeStep = period.toLong(),
-                timeStepUnit = TimeUnit.SECONDS,
-                codeDigits = digits,
-                hmacAlgorithm = Algorithm.toHmacAlgorithm(algorithm)
-            )
-            val generator = TimeBasedOneTimePasswordGenerator(
-                secret = secret,
-                config = config
-            )
+            val generator = timeBasedGenerator(secret)
             val counter = generator.counter()
             val endEpoch = generator.timeslotStart(counter + 1) - 1
 
@@ -67,6 +58,23 @@ data class OTP(
         }
 
         return Pair(null, null)
+    }
+
+    private fun timeBasedGenerator(secret: ByteArray) = TimeBasedOneTimePasswordGenerator(
+        secret = secret,
+        config = TimeBasedOneTimePasswordConfig(
+            timeStep = period.toLong(),
+            timeStepUnit = TimeUnit.SECONDS,
+            codeDigits = digits,
+            hmacAlgorithm = Algorithm.toHmacAlgorithm(algorithm)
+        )
+    )
+
+    /** The time based code that follows the one valid at [timestamp], or null for other types. */
+    fun getUpcoming(timestamp: Long = System.currentTimeMillis()): String? {
+        if (type != Type.TOTP) return null
+        val generator = timeBasedGenerator(decodeBase32(secret))
+        return generator.generate(generator.timeslotStart(generator.counter(timestamp) + 1))
     }
 
     fun getNext(): OTP {

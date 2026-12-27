@@ -1,5 +1,6 @@
 package com.hegocre.nextcloudpasswords.services.autofill
 
+import com.hegocre.nextcloudpasswords.ui.viewmodels.PasswordsViewModel
 import android.annotation.SuppressLint
 import android.content.pm.PackageManager
 import android.os.Build
@@ -178,12 +179,7 @@ class NCPAutofillService : AutofillService() {
                     !it.hidden && !it.trashed && it.matches(searchHint, strictUrlMatching.first()) &&
                     (asksForLogin || it.hasTOTP())
         }.let { list ->
-            when (orderBy.first()) {
-                PreferencesManager.ORDER_BY_TITLE_DESCENDING -> list.sortedByDescending { it.label.lowercase() }
-                PreferencesManager.ORDER_BY_DATE_ASCENDING -> list.sortedBy { it.edited }
-                PreferencesManager.ORDER_BY_DATE_DESCENDING -> list.sortedByDescending { it.edited }
-                else -> list.sortedBy { it.label.lowercase() }
-            }
+            list.sortedWith(PasswordsViewModel.passwordComparator(orderBy.first()))
         }
 
         // must go to the main app only if there are no passwords to show, and some were not decrypted

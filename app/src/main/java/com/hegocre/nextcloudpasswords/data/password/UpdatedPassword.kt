@@ -55,3 +55,25 @@ data class UpdatedPassword(
         )
     }
 }
+
+/** An update for this decrypted password that only changes the given values. */
+fun Password.toUpdatedPassword(
+    customFields: String = this.customFields,
+    favorite: Boolean = this.favorite
+) = UpdatedPassword(
+    id = id,
+    revision = revision,
+    password = password,
+    label = label,
+    username = username,
+    url = url,
+    notes = notes,
+    customFields = customFields,
+    hash = hash,
+    cseType = "none",
+    cseKey = "",
+    folder = folder,
+    edited = edited,
+    hidden = hidden,
+    favorite = favorite
+)

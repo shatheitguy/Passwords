@@ -17,9 +17,9 @@ class PasswordDetailPaneTest {
         )
 
     @Test
-    fun phoneShowsDetailsInBottomSheet() {
+    fun phoneShowsDetailsOnTheirOwnPage() {
         assertEquals(
-            PasswordDetailsPlacement.BottomSheet,
+            PasswordDetailsPlacement.FullPage,
             openDetailsPlacement(phoneWindow, NCPScreen.Passwords)
         )
     }
@@ -37,7 +37,7 @@ class PasswordDetailPaneTest {
     }
 
     @Test
-    fun editorsHideOpenDetailsInsteadOfShowingThemInBottomSheet() {
+    fun editorsHideOpenDetailsInsteadOfCoveringTheEditor() {
         listOf(phoneWindow, unfoldedFoldableWindow).forEach { window ->
             assertEquals(
                 PasswordDetailsPlacement.Hidden,

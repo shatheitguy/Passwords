@@ -1,5 +1,10 @@
 package com.hegocre.nextcloudpasswords.ui.components
 
+import com.hegocre.nextcloudpasswords.BuildConfig
+import androidx.compose.ui.platform.LocalUriHandler
+import com.hegocre.nextcloudpasswords.utils.common.openUrl
+import com.hegocre.nextcloudpasswords.utils.update.UpdateChecker
+import com.hegocre.nextcloudpasswords.utils.update.UpdateResult
 import android.app.Activity
 import android.content.Intent
 import android.os.Build
@@ -60,32 +65,10 @@ fun NCPSettingsScreen(
     }
 
     NextcloudPasswordsTheme {
-        Scaffold(
-            topBar = {
-                TopAppBar(
-                    title = {
-                        Text(stringResource(R.string.screen_settings))
-                    },
-                    navigationIcon = {
-                        IconButton(onClick = onNavigationUp) {
-                            Icon(
-                                imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                                contentDescription = stringResource(id = R.string.navigation_back)
-                            )
-                        }
-                    },
-                    windowInsets = WindowInsets.statusBars
-                )
-            },
-            bottomBar = {
-                Spacer(
-                    modifier = Modifier
-                        .navigationBarsPadding()
-                        .fillMaxWidth()
-                )
-            }
-        )
-        { innerPadding ->
+        GroupedPage(
+            title = stringResource(R.string.screen_settings),
+            onBack = onNavigationUp
+        ) { innerPadding ->
             Column(
                 Modifier
                     .padding(innerPadding)
@@ -122,7 +105,10 @@ fun NCPSettingsScreen(
                         PreferencesManager.ORDER_BY_TITLE_DESCENDING to stringResource(R.string.preference_order_by_title_desc),
                         PreferencesManager.ORDER_BY_DATE_DESCENDING to stringResource(R.string.preference_order_by_date_desc),
                         PreferencesManager.ORDER_BY_DATE_ASCENDING to stringResource(R.string.preference_order_by_date_asc)
-                    )
+                    ) + listOf(SortKey.Username, SortKey.Url, SortKey.Security).flatMap { key ->
+                        val title = stringResource(key.title)
+                        listOf(key.order to "$title ↓", key.reversedOrder to "$title ↑")
+                    }
                     ListPreference(
                         items = orderByOptions,
                         onItemSelected = {
@@ -135,7 +121,7 @@ fun NCPSettingsScreen(
                     )
 
                     val showIcons by preferencesManager.getShowIcons()
-                        .collectAsState(initial = false, context = Dispatchers.IO)
+                        .collectAsState(initial = true, context = Dispatchers.IO)
                     SwitchPreference(
                         checked = showIcons,
                         onCheckedChange = { show ->
@@ -148,7 +134,7 @@ fun NCPSettingsScreen(
                     )
 
                     val showOTPTab by preferencesManager.getShowOTPTab()
-                        .collectAsState(initial = false, context = Dispatchers.IO)
+                        .collectAsState(initial = true, context = Dispatchers.IO)
                     SwitchPreference(
                         checked = showOTPTab,
                         onCheckedChange = { show ->
@@ -507,7 +493,55 @@ fun NCPSettingsScreen(
                         }
                     }
                 }
+
+                UpdatePreference()
             }
         }
+    }
+}
+
+/** Shows the installed version and, when tapped, looks for a newer one. */
+@Composable
+private fun UpdatePreference(checker: UpdateChecker = remember { UpdateChecker() }) {
+    val scope = rememberCoroutineScope()
+    val context = LocalContext.current
+    val uriHandler = LocalUriHandler.current
+    var isChecking by remember { mutableStateOf(false) }
+    var result by remember { mutableStateOf<UpdateResult?>(null) }
+
+    PreferencesCategory(title = { Text(text = stringResource(R.string.preferences_category_updates)) }) {
+        val available = result as? UpdateResult.Available
+        Preference(
+            onClick = {
+                if (available != null) {
+                    context.openUrl(available.url, uriHandler)
+                } else {
+                    scope.launch {
+                        isChecking = true
+                        result = checker.check()
+                        isChecking = false
+                    }
+                }
+            },
+            title = {
+                Text(
+                    text = if (available == null) stringResource(R.string.update_preference_title)
+                    else stringResource(R.string.update_download, available.version)
+                )
+            },
+            subtitle = {
+                Text(
+                    text = when {
+                        !checker.isConfigured -> stringResource(R.string.update_not_configured)
+                        isChecking -> stringResource(R.string.update_checking)
+                        result is UpdateResult.UpToDate -> stringResource(R.string.update_up_to_date)
+                        result is UpdateResult.NoReleases -> stringResource(R.string.update_no_releases)
+                        result is UpdateResult.Failed -> stringResource(R.string.update_failed)
+                        else -> stringResource(R.string.update_installed_version, BuildConfig.VERSION_NAME)
+                    }
+                )
+            },
+            enabled = checker.isConfigured && !isChecking
+        )
     }
 }
