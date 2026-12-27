@@ -6,6 +6,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.os.Build
+import android.os.SystemClock
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.application
 import androidx.lifecycle.viewModelScope
@@ -326,8 +327,11 @@ class PasswordsViewModel(application: Application) : AndroidViewModel(applicatio
             preferencesManager.setMasterPassword(password)
     }
 
+    private var lastSync: Long? = null
+
     fun sync() {
         if (sessionOpen.value) {
+            lastSync = SystemClock.elapsedRealtime()
             viewModelScope.launch {
                 _isRefreshing.emit(true)
                 try {
@@ -611,6 +615,9 @@ class PasswordsViewModel(application: Application) : AndroidViewModel(applicatio
             try {
                 if (!apiController.keepAlive()) {
                     openSession(masterPassword.value)
+                } else if (isSyncDue(lastSync, SystemClock.elapsedRealtime())) {
+                    // Entries may have changed on another device in the meantime
+                    sync()
                 }
             } catch (e: CancellationException) {
                 throw e                       // never convert cancellation into "false"
@@ -632,6 +639,12 @@ class PasswordsViewModel(application: Application) : AndroidViewModel(applicatio
     }
 
     companion object {
+        private const val SYNC_INTERVAL_MILLIS = 60_000L
+
+        /** Whether to look for changes when the app is opened again. The first sync isn't done here. */
+        fun isSyncDue(lastSync: Long?, now: Long): Boolean =
+            lastSync != null && now - lastSync >= SYNC_INTERVAL_MILLIS
+
         /** Entries without a username or URL go last when sorting by it, or first in reverse. */
         fun passwordComparator(orderBy: String): Comparator<Password> {
             val byLabel = compareBy<Password> { it.label.lowercase() }
