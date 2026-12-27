@@ -57,7 +57,10 @@ fun EntryRow(
     leading: (@Composable () -> Unit)? = null,
     details: @Composable () -> Unit = {}
 ) {
-    var openedActions by remember { mutableStateOf<List<RowAction>>(emptyList()) }
+    var isMenuOpen by remember { mutableStateOf(false) }
+    // Not only read when the menu opens: more is possible once the app has connected to the server,
+    // and the entry itself can change during a sync
+    val openedActions = if (isMenuOpen) actions() else emptyList()
 
     Box(modifier = modifier) {
         Column(
@@ -65,7 +68,7 @@ fun EntryRow(
                 .fillMaxWidth()
                 .combinedClickable(
                     onClick = { onClick?.invoke() },
-                    onLongClick = { openedActions = actions() }
+                    onLongClick = { isMenuOpen = actions().isNotEmpty() }
                 )
         ) {
             Row(
@@ -122,7 +125,7 @@ fun EntryRow(
 
         DropdownMenu(
             expanded = openedActions.isNotEmpty(),
-            onDismissRequest = { openedActions = emptyList() },
+            onDismissRequest = { isMenuOpen = false },
             shape = RoundedCornerShape(24.dp)
         ) {
             openedActions.forEach { action ->
@@ -139,7 +142,7 @@ fun EntryRow(
                         MenuDefaults.itemColors(textColor = error, leadingIconColor = error)
                     } else MenuDefaults.itemColors(),
                     onClick = {
-                        openedActions = emptyList()
+                        isMenuOpen = false
                         action.onClick()
                     }
                 )
