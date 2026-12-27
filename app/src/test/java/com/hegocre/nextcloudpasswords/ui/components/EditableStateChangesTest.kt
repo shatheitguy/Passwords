@@ -1,10 +1,11 @@
 package com.hegocre.nextcloudpasswords.ui.components
 
-import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.SaverScope
+import com.hegocre.nextcloudpasswords.data.otp.OTP
 import com.hegocre.nextcloudpasswords.data.password.CustomField
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -47,9 +48,46 @@ class EditableStateChangesTest {
     fun addedCustomFieldIsAChange() {
         val state = EditablePasswordState(null)
 
-        state.customFields.add(Triple("PIN", CustomField.TYPE_SECRET, TextFieldState("1234")))
+        state.customFields.add(EditableCustomField(CustomField.TYPE_SECRET, "PIN", "1234"))
 
         assertTrue(state.hasChanges())
+    }
+
+    @Test
+    fun oneTimePasswordIsKeptInACustomField() {
+        val state = EditablePasswordState(null)
+
+        state.otp = OTP("GEZDGNBVGY3TQOJQ")
+        assertTrue(state.hasChanges())
+        assertTrue(state.customFieldsJson.contains("client.ios.otp"))
+        assertEquals("GEZDGNBVGY3TQOJQ", state.restoredBy(EditablePasswordState.Saver).otp?.secret)
+
+        state.otp = OTP("MFRGGZDFMZTWQ2LK")
+        assertEquals(1, state.customFields.size)
+
+        state.otp = null
+        assertFalse(state.hasChanges())
+    }
+
+    @Test
+    fun customFieldNeedsAName() {
+        val state = EditablePasswordState(null).apply {
+            label.setTextAndPlaceCursorAtEnd("Nextcloud")
+            password.setTextAndPlaceCursorAtEnd("secret")
+            customFields.add(EditableCustomField(CustomField.TYPE_TEXT))
+        }
+        assertFalse(state.isValid())
+
+        state.customFields[0].label.setTextAndPlaceCursorAtEnd("PIN")
+        assertTrue(state.isValid())
+    }
+
+    @Test
+    fun pickedTagsAreKept() {
+        val state = EditablePasswordState(null).apply { tags = listOf("a", "b") }
+
+        assertTrue(state.hasChanges())
+        assertEquals(listOf("a", "b"), state.restoredBy(EditablePasswordState.Saver).tags)
     }
 
     @Test

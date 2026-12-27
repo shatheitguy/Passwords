@@ -46,6 +46,7 @@ import kotlinx.serialization.json.Json
  * @property edited Unix timestamp when the user last changed the password.
  * @property created Unix timestamp when the password was created.
  * @property updated Unix timestamp when the password was updated.
+ * @property tags UUIDs of the tags of the password, or null if the server didn't list them.
  */
 @Serializable
 @Entity(tableName = "passwords", indices = [Index(value = ["id"], unique = true)])
@@ -75,7 +76,8 @@ data class Password(
     val editable: Boolean,
     val edited: Int,
     val created: Int,
-    val updated: Int
+    val updated: Int,
+    val tags: List<String>? = null
 ) {
     /**
      * Returns a copy of this object with the encrypted fields decrypted using the keychain.

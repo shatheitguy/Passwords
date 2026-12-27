@@ -1,22 +1,9 @@
 package com.hegocre.nextcloudpasswords.ui.components
 
-import androidx.annotation.StringRes
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Star
-import androidx.compose.material.icons.outlined.ContentCopy
-import androidx.compose.material.icons.outlined.Delete
-import androidx.compose.material.icons.outlined.Edit
-import androidx.compose.material.icons.outlined.Explore
-import androidx.compose.material.icons.outlined.StarOutline
-import androidx.compose.ui.platform.LocalUriHandler
-import androidx.compose.ui.platform.UriHandler
-import com.hegocre.nextcloudpasswords.utils.common.openUrl
-import com.hegocre.nextcloudpasswords.utils.common.openableUrl
-import com.hegocre.nextcloudpasswords.data.password.toUpdatedPassword
-import com.hegocre.nextcloudpasswords.data.otp.currentOtp
 import android.content.Context
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
+import androidx.annotation.StringRes
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -29,21 +16,30 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Star
+import androidx.compose.material.icons.outlined.ContentCopy
+import androidx.compose.material.icons.outlined.Delete
+import androidx.compose.material.icons.outlined.Edit
+import androidx.compose.material.icons.outlined.Explore
+import androidx.compose.material.icons.outlined.StarOutline
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.platform.UriHandler
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavHostController
@@ -57,23 +53,26 @@ import com.hegocre.nextcloudpasswords.data.folder.DeletedFolder
 import com.hegocre.nextcloudpasswords.data.folder.Folder
 import com.hegocre.nextcloudpasswords.data.folder.NewFolder
 import com.hegocre.nextcloudpasswords.data.folder.UpdatedFolder
-import com.hegocre.nextcloudpasswords.data.password.CustomField
+import com.hegocre.nextcloudpasswords.data.otp.currentOtp
 import com.hegocre.nextcloudpasswords.data.password.DeletedPassword
 import com.hegocre.nextcloudpasswords.data.password.NewPassword
 import com.hegocre.nextcloudpasswords.data.password.Password
 import com.hegocre.nextcloudpasswords.data.password.UpdatedPassword
+import com.hegocre.nextcloudpasswords.data.password.tagsToSend
+import com.hegocre.nextcloudpasswords.data.password.toUpdatedPassword
+import com.hegocre.nextcloudpasswords.preferences.PreferencesManager
+import com.hegocre.nextcloudpasswords.services.autofill.AutofillData
 import com.hegocre.nextcloudpasswords.ui.NCPScreen
 import com.hegocre.nextcloudpasswords.ui.viewmodels.PasswordsViewModel
-import com.hegocre.nextcloudpasswords.preferences.PreferencesManager
+import com.hegocre.nextcloudpasswords.utils.common.copyToClipboard
+import com.hegocre.nextcloudpasswords.utils.common.openUrl
+import com.hegocre.nextcloudpasswords.utils.common.openableUrl
 import com.hegocre.nextcloudpasswords.utils.crypto.encryptValue
 import com.hegocre.nextcloudpasswords.utils.crypto.sha1Hash
-import com.hegocre.nextcloudpasswords.services.autofill.AutofillData
-import com.hegocre.nextcloudpasswords.utils.common.copyToClipboard
 import com.hegocre.nextcloudpasswords.utils.security.AppLockHelper
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
-import kotlinx.serialization.json.Json
 
 @ExperimentalMaterial3Api
 @Composable
@@ -98,6 +97,7 @@ fun NCPNavHost(
     val passwords = passwordsDecryptionState.decryptedList
     val foldersDecryptionState by passwordsViewModel.folders.collectAsState()
     val folders = foldersDecryptionState.decryptedList
+    val tags by passwordsViewModel.tags.collectAsState()
     val passwordCounts by passwordsViewModel.passwordCounts.collectAsState()
     val vaultLists by passwordsViewModel.vaultLists.collectAsState()
     val keychain by passwordsViewModel.csEv1Keychain.collectAsState()
@@ -598,24 +598,13 @@ fun NCPNavHost(
                                 }
 
                                 EditablePasswordView(
-                                    title = stringResource(
-                                        if (selectedPassword == null) R.string.screen_new_password
-                                        else R.string.screen_edit_password
-                                    ),
+                                    title = stringResource(R.string.password_attr_password),
                                     editablePasswordState = editablePasswordState,
                                     folders = folders,
+                                    tags = tags,
+                                    onCreateTag = passwordsViewModel::createTag,
                                     onSavePassword = {
-                                        val customFields =
-                                            Json.encodeToString(
-                                                editablePasswordState.customFields
-                                                .map {
-                                                    CustomField(
-                                                        it.second,
-                                                        it.first,
-                                                        it.third.text.toString()
-                                                    )
-                                                }.toList()
-                                            )
+                                        val customFields = editablePasswordState.customFieldsJson
 
                                         if (selectedPassword == null) { // New password
                                             val newPassword = NewPassword(
@@ -630,10 +619,11 @@ fun NCPNavHost(
                                                     .take(serverSettings.passwordSecurityHash),
                                                 cseType = "none",
                                                 cseKey = "",
-                                                folder = editablePasswordState.folder.text.toString(),
+                                                folder = editablePasswordState.folder,
                                                 edited = 0,
                                                 hidden = false,
-                                                favorite = editablePasswordState.favorite
+                                                favorite = editablePasswordState.favorite,
+                                                tags = editablePasswordState.tags.ifEmpty { null }
                                             )
 
                                             createPassword(
@@ -673,10 +663,13 @@ fun NCPNavHost(
                                                     .take(serverSettings.passwordSecurityHash),
                                                 cseType = "none",
                                                 cseKey = "",
-                                                folder = editablePasswordState.folder.text.toString(),
+                                                folder = editablePasswordState.folder,
                                                 edited = if (editablePasswordState.password.text.toString() == selectedPassword.password) selectedPassword.edited else 0,
                                                 hidden = selectedPassword.hidden,
-                                                favorite = editablePasswordState.favorite
+                                                favorite = editablePasswordState.favorite,
+                                                tags = editablePasswordState.tags
+                                                    .takeIf { it != selectedPassword.tags.orEmpty() }
+                                                    ?.let(::tagsToSend)
                                             )
 
                                             updatePassword(
@@ -777,10 +770,7 @@ fun NCPNavHost(
                                     )
 
                                 EditableFolderView(
-                                    title = stringResource(
-                                        if (selectedFolder == null) R.string.screen_new_folder
-                                        else R.string.screen_edit_folder
-                                    ),
+                                    title = stringResource(R.string.folder),
                                     editableFolderState = editableFolderState,
                                     folders = folders,
                                     onSaveFolder = {

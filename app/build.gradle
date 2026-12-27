@@ -31,8 +31,8 @@ android {
         }
     }
 
-    def vCode = 58
-    def vName = "1.3.1"
+    def vCode = 59
+    def vName = "1.0.0"
 
     defaultConfig {
         applicationId brand('app.id')

@@ -1,12 +1,8 @@
 package com.hegocre.nextcloudpasswords.ui.components
 
-import android.app.Activity
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
-import android.widget.Toast
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -35,7 +31,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
-import androidx.compose.material.icons.filled.QrCode
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material3.AlertDialog
@@ -83,7 +78,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
@@ -95,14 +89,11 @@ import androidx.core.text.isDigitsOnly
 import com.hegocre.nextcloudpasswords.R
 import com.hegocre.nextcloudpasswords.api.FoldersApi
 import com.hegocre.nextcloudpasswords.data.folder.Folder
-import com.hegocre.nextcloudpasswords.data.password.CustomField
-import com.hegocre.nextcloudpasswords.data.password.RequestedPassword
-import com.hegocre.nextcloudpasswords.ui.activities.ScannerActivity
-import com.hegocre.nextcloudpasswords.ui.theme.NextcloudPasswordsTheme
 import com.hegocre.nextcloudpasswords.data.otp.OTP
 import com.hegocre.nextcloudpasswords.data.otp.OTP.Companion.isValidSecret
-import com.hegocre.nextcloudpasswords.data.otp.OtpParseException
+import com.hegocre.nextcloudpasswords.data.password.RequestedPassword
 import com.hegocre.nextcloudpasswords.preferences.PreferencesManager
+import com.hegocre.nextcloudpasswords.ui.theme.NextcloudPasswordsTheme
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.job
 import kotlinx.coroutines.launch
@@ -312,129 +303,6 @@ fun DiscardChangesDialog(
 }
 
 @Composable
-fun AddCustomFieldDialog(
-    onAddClick: (String, String) -> Unit,
-    onDismissRequest: (() -> Unit)? = null
-) {
-    val types = mapOf(
-        CustomField.TYPE_TEXT to stringResource(id = R.string.custom_field_type_text),
-        CustomField.TYPE_EMAIL to stringResource(id = R.string.custom_field_type_email),
-        CustomField.TYPE_URL to stringResource(id = R.string.custom_field_type_url),
-        CustomField.TYPE_SECRET to stringResource(id = R.string.custom_field_type_secret)
-    )
-
-    val typeState = rememberTextFieldState(CustomField.TYPE_TEXT)
-    val labelState = rememberTextFieldState()
-
-    var typeMenuExpanded by remember { mutableStateOf(false) }
-
-    var showEmptyError by rememberSaveable {
-        mutableStateOf(false)
-    }
-
-    Dialog(
-        onDismissRequest = { onDismissRequest?.invoke() },
-    ) {
-        Surface(
-            color = MaterialTheme.colorScheme.surface,
-            contentColor = contentColorFor(backgroundColor = MaterialTheme.colorScheme.surface),
-            shape = MaterialTheme.shapes.extraLarge,
-            tonalElevation = 6.dp,
-        ) {
-            Column(modifier = Modifier.padding(all = 24.dp)) {
-                Text(
-                    text = stringResource(id = R.string.action_add_custom_field),
-                    style = MaterialTheme.typography.headlineSmall,
-                    modifier = Modifier.padding(bottom = 16.dp)
-                )
-
-                Column(
-                    modifier = Modifier
-                        .weight(1f, fill = false)
-                        .verticalScroll(
-                            rememberScrollState()
-                        )
-                ) {
-                    ExposedDropdownMenuBox(
-                        expanded = typeMenuExpanded,
-                        onExpandedChange = { typeMenuExpanded = !typeMenuExpanded }
-                    ) {
-                        OutlinedTextField(
-                            modifier = Modifier.menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable),
-                            state = typeState,
-                            outputTransformation = {
-                                replace(0, length, types[typeState.text.toString()] ?: "")
-                            },
-                            readOnly = true,
-                            trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = typeMenuExpanded) },
-                            label = { Text(text = stringResource(id = R.string.custom_field_type)) },
-                            colors = OutlinedTextFieldDefaults.tonalColors().copy(
-                                cursorColor = Color.Transparent,
-                                focusedContainerColor = Color.Transparent,
-                                unfocusedContainerColor = Color.Transparent
-                            ),
-                            shape = OutlinedTextFieldDefaults.roundedShape,
-                            labelPosition = TextFieldLabelPosition.Inside()
-                        )
-
-                        ExposedDropdownMenu(
-                            expanded = typeMenuExpanded,
-                            onDismissRequest = { typeMenuExpanded = false }
-                        ) {
-                            types.forEach { type ->
-                                DropdownMenuItem(
-                                    text = { Text(text = type.value) },
-                                    onClick = {
-                                        typeState.setTextAndPlaceCursorAtEnd(type.key)
-                                        typeMenuExpanded = false
-                                    },
-                                    contentPadding = ExposedDropdownMenuDefaults.ItemContentPadding
-                                )
-                            }
-                        }
-                    }
-
-                    OutlinedTextField(
-                        modifier = Modifier.padding(bottom = 16.dp, top = 8.dp),
-                        state = labelState,
-                        lineLimits = TextFieldLineLimits.SingleLine,
-                        label = { Text(text = stringResource(id = R.string.custom_field_label)) },
-                        isError = showEmptyError && labelState.text.isBlank(),
-                        supportingText = if (showEmptyError && labelState.text.isBlank()) {
-                            {
-                                Text(text = stringResource(id = R.string.error_field_cannot_be_empty))
-                            }
-                        } else null,
-                        colors = OutlinedTextFieldDefaults.tonalColors().copy(
-                            focusedContainerColor = Color.Transparent,
-                            unfocusedContainerColor = Color.Transparent
-                        ),
-                        shape = OutlinedTextFieldDefaults.roundedShape,
-                        labelPosition = TextFieldLabelPosition.Inside()
-                    )
-                }
-
-
-                TextButton(
-                    onClick = {
-                        if (labelState.text.isBlank()) {
-                            showEmptyError = true
-                        } else {
-                            onAddClick(typeState.text.toString(), labelState.text.toString())
-                        }
-                    },
-                    modifier = Modifier
-                        .align(Alignment.End)
-                        .padding(horizontal = 0.dp)
-                ) {
-                    Text(text = stringResource(android.R.string.ok))
-                }
-            }
-        }
-    }
-}
-
-@Composable
 fun EditOtpDialog(
     onSaveClick: (OTP) -> Unit,
     onDeleteClick: () -> Unit,
@@ -479,57 +347,11 @@ fun EditOtpDialog(
             tonalElevation = 6.dp,
         ) {
             Column(modifier = Modifier.padding(all = 24.dp)) {
-                Row (modifier = Modifier.padding(bottom = 8.dp), verticalAlignment = CenterVertically) {
-                    val context = LocalContext.current
-                    val resources = LocalResources.current
-
-                    val scanQrCodeLauncher = rememberLauncherForActivityResult(
-                        contract = ActivityResultContracts.StartActivityForResult()
-                    ) { result ->
-                        when (result.resultCode) {
-                            Activity.RESULT_OK -> {
-                                val otpUri = result.data?.getStringExtra("SCAN_RESULT")
-                                if (otpUri != null) {
-                                    try {
-                                        val otp = OTP.fromUrl(otpUri)
-                                        secretState.setTextAndPlaceCursorAtEnd(otp.secret)
-                                        typeState.setTextAndPlaceCursorAtEnd(otp.type)
-                                        algorithmState.setTextAndPlaceCursorAtEnd(otp.algorithm)
-                                        digitsState.setTextAndPlaceCursorAtEnd(otp.digits.toString())
-                                        counterState.setTextAndPlaceCursorAtEnd(otp.counter.toString())
-                                        periodState.setTextAndPlaceCursorAtEnd(otp.period.toString())
-                                        issuerState.setTextAndPlaceCursorAtEnd(otp.issuer ?: "")
-                                        accountNameState.setTextAndPlaceCursorAtEnd(otp.accountName ?: "")
-                                    } catch (e: OtpParseException) {
-                                        Toast.makeText(context, resources.getString(e.stringResId), Toast.LENGTH_LONG).show()
-                                    }
-                                }
-                            }
-                            Activity.RESULT_CANCELED -> {
-                                val scannerException = result.data?.getStringExtra("EXCEPTION")
-                                if (scannerException != null) {
-                                    Toast.makeText(context, scannerException, Toast.LENGTH_LONG).show()
-                                }
-                            }
-                        }
-                    }
-
-                    Text(
-                        text = stringResource(R.string.otp_title),
-                        style = MaterialTheme.typography.headlineSmall
-                    )
-
-                    IconButton(
-                        onClick = {
-                            scanQrCodeLauncher.launch(Intent(context, ScannerActivity::class.java))
-                        }
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.QrCode,
-                            contentDescription = stringResource(R.string.scan_qr_code)
-                        )
-                    }
-                }
+                Text(
+                    text = stringResource(R.string.otp_title),
+                    style = MaterialTheme.typography.headlineSmall,
+                    modifier = Modifier.padding(bottom = 16.dp)
+                )
 
                 Column(
                     modifier = Modifier
@@ -1389,14 +1211,6 @@ fun DeleteDialogPreview() {
         DeleteElementDialog {
 
         }
-    }
-}
-
-@Preview
-@Composable
-fun AddFieldDialogPreview() {
-    NextcloudPasswordsTheme {
-        AddCustomFieldDialog(onAddClick = { _, _ -> })
     }
 }
 

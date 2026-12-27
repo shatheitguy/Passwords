@@ -7,9 +7,11 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.CircularProgressIndicator
@@ -25,6 +27,8 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.hegocre.nextcloudpasswords.ui.theme.groupedCard
@@ -86,24 +90,53 @@ fun LargeTitle(text: String, modifier: Modifier = Modifier) {
     )
 }
 
-/** A rounded card with an optional [title] above it. Separate its rows with [CardDivider]. */
+/** The bar at the top of a page: a small centered [title] between its buttons. */
+@Composable
+fun PageBar(
+    title: String,
+    start: @Composable () -> Unit,
+    end: @Composable () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = modifier.fillMaxWidth().height(56.dp).padding(horizontal = 16.dp)
+    ) {
+        // Both sides are as wide as a button, so that the title is in the middle
+        Box(contentAlignment = Alignment.CenterStart, modifier = Modifier.width(48.dp)) { start() }
+        Text(
+            text = title,
+            style = MaterialTheme.typography.titleMedium,
+            fontWeight = FontWeight.SemiBold,
+            textAlign = TextAlign.Center,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f).padding(horizontal = 8.dp).semantics { heading() }
+        )
+        Box(contentAlignment = Alignment.CenterEnd, modifier = Modifier.width(48.dp)) { end() }
+    }
+}
+
+/**
+ * A rounded card with an optional [title] above it, which can have an [action] at its end. Separate
+ * the rows of the card with [CardDivider].
+ */
 @Composable
 fun GroupedCard(
     modifier: Modifier = Modifier,
     title: String? = null,
+    action: @Composable () -> Unit = {},
     content: @Composable ColumnScope.() -> Unit
 ) {
     Column(modifier = modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(bottom = 24.dp)) {
         if (title != null) {
-            Text(
-                text = title,
-                style = MaterialTheme.typography.titleSmall,
-                fontWeight = FontWeight.SemiBold,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier
-                    .padding(start = CardContentPadding, bottom = 8.dp)
-                    .semantics { heading() }
-            )
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.padding(horizontal = CardContentPadding).padding(bottom = 8.dp)
+            ) {
+                SectionTitle(text = title, modifier = Modifier.weight(1f))
+                action()
+            }
         }
         Surface(
             shape = RoundedCornerShape(24.dp),
@@ -114,6 +147,17 @@ fun GroupedCard(
             Column(modifier = Modifier.padding(vertical = 4.dp), content = content)
         }
     }
+}
+
+@Composable
+fun SectionTitle(text: String, modifier: Modifier = Modifier) {
+    Text(
+        text = text,
+        style = MaterialTheme.typography.titleMedium,
+        fontWeight = FontWeight.SemiBold,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = modifier.semantics { heading() }
+    )
 }
 
 @Composable

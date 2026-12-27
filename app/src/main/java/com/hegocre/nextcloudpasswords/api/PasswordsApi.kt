@@ -35,11 +35,13 @@ class PasswordsApi private constructor(private var server: Server) {
     ): Result<List<Password>> {
         return try {
             val apiResponse = withContext(Dispatchers.IO) {
-                OkHttpRequest.getInstance().get(
+                OkHttpRequest.getInstance().post(
                     sUrl = server.url + LIST_URL,
                     sessionCode = sessionCode,
                     username = server.username,
-                    password = server.password
+                    password = server.password,
+                    body = "{ \"details\": \"$DETAILS\" }",
+                    mediaType = OkHttpRequest.JSON
                 )
             }
 
@@ -55,7 +57,7 @@ class PasswordsApi private constructor(private var server: Server) {
             }
 
             withContext(Dispatchers.Default) {
-                Result.Success(Json.decodeFromString(body))
+                Result.Success(json.decodeFromString(body))
             }
         } catch (e: SocketTimeoutException) {
             if (BuildConfig.DEBUG) {
@@ -92,7 +94,7 @@ class PasswordsApi private constructor(private var server: Server) {
                     sessionCode = sessionCode,
                     username = server.username,
                     password = server.password,
-                    body = "{ \"criteria\": { \"trashed\": true } }",
+                    body = "{ \"criteria\": { \"trashed\": true }, \"details\": \"$DETAILS\" }",
                     mediaType = OkHttpRequest.JSON
                 )
             }
@@ -109,7 +111,7 @@ class PasswordsApi private constructor(private var server: Server) {
             }
 
             withContext(Dispatchers.Default) {
-                Result.Success(Json.decodeFromString(body))
+                Result.Success(json.decodeFromString(body))
             }
         } catch (e: SocketTimeoutException) {
             if (BuildConfig.DEBUG) {
@@ -340,6 +342,10 @@ class PasswordsApi private constructor(private var server: Server) {
     }
 
     companion object {
+        // The iPhone app asks for the same
+        private const val DETAILS = "model+tag-ids"
+        private val json = Json { ignoreUnknownKeys = true }
+
         private const val LIST_URL = "/index.php/apps/passwords/api/1.0/password/list"
         private const val FIND_URL = "/index.php/apps/passwords/api/1.0/password/find"
         private const val CREATE_URL = "/index.php/apps/passwords/api/1.0/password/create"

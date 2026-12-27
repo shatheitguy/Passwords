@@ -1,54 +1,50 @@
 package com.hegocre.nextcloudpasswords.ui.components
 
-import androidx.compose.material.icons.outlined.Delete
-import androidx.compose.runtime.key
-import com.hegocre.nextcloudpasswords.ui.theme.statusGood
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.LocalOnBackPressedDispatcherOwner
-import androidx.compose.animation.animateColorAsState
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.add
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.ime
-import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.windowInsetsBottomHeight
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.TextFieldState
-import androidx.compose.foundation.text.input.TextObfuscationMode
-import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.Notes
 import androidx.compose.material.icons.filled.Casino
-import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.Star
-import androidx.compose.material.icons.filled.Visibility
-import androidx.compose.material.icons.filled.VisibilityOff
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.RemoveCircle
+import androidx.compose.material.icons.outlined.AttachFile
+import androidx.compose.material.icons.outlined.CheckCircle
+import androidx.compose.material.icons.outlined.Edit
+import androidx.compose.material.icons.outlined.Explore
+import androidx.compose.material.icons.outlined.Folder
+import androidx.compose.material.icons.outlined.Image
+import androidx.compose.material.icons.outlined.Key
+import androidx.compose.material.icons.outlined.MailOutline
+import androidx.compose.material.icons.outlined.Pin
+import androidx.compose.material.icons.outlined.QrCode
+import androidx.compose.material.icons.outlined.Sell
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedSecureTextField
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextFieldLabelPosition
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -56,85 +52,104 @@ import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshots.SnapshotStateList
 import androidx.compose.runtime.toMutableStateList
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.Font
-import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
 import com.hegocre.nextcloudpasswords.R
 import com.hegocre.nextcloudpasswords.api.FoldersApi
 import com.hegocre.nextcloudpasswords.data.folder.Folder
+import com.hegocre.nextcloudpasswords.data.otp.OTP
 import com.hegocre.nextcloudpasswords.data.password.CustomField
 import com.hegocre.nextcloudpasswords.data.password.Password
-import com.hegocre.nextcloudpasswords.ui.theme.NextcloudPasswordsTheme
-import com.hegocre.nextcloudpasswords.ui.theme.favoriteColor
-import com.hegocre.nextcloudpasswords.utils.common.isValidEmail
-import com.hegocre.nextcloudpasswords.utils.common.isValidURL
+import com.hegocre.nextcloudpasswords.data.tag.Tag
 import com.hegocre.nextcloudpasswords.services.autofill.AutofillData
-import com.hegocre.nextcloudpasswords.data.otp.OTP
+import com.hegocre.nextcloudpasswords.ui.theme.NextcloudPasswordsTheme
+import com.hegocre.nextcloudpasswords.ui.theme.statusGood
+import com.hegocre.nextcloudpasswords.utils.common.isValidURL
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.android.awaitFrame
 import kotlinx.coroutines.launch
 import kotlinx.serialization.json.Json
+
+/** A custom field while it is being edited. */
+class EditableCustomField(type: String, label: String = "", value: String = "") {
+    var type by mutableStateOf(type)
+    val label = TextFieldState(label)
+    val value = TextFieldState(value)
+
+    fun toCustomField() = CustomField(label.text.toString(), type, value.text.toString())
+}
 
 class EditablePasswordState(
     originalPassword: Password?,
     defaultFolder: String = FoldersApi.DEFAULT_FOLDER_UUID
 ) {
     val password = TextFieldState(originalPassword?.password ?: "")
-    var label = TextFieldState(originalPassword?.label ?: "")
-    var username = TextFieldState(originalPassword?.username ?: "")
-    var url = TextFieldState(originalPassword?.url ?: "")
-    var notes = TextFieldState(originalPassword?.notes ?: "")
-    var folder = TextFieldState(originalPassword?.folder ?: defaultFolder)
-    var customFields =
-        if (originalPassword?.customFields?.isBlank() == true) mutableStateListOf() else
-        Json.decodeFromString<List<CustomField>>(originalPassword?.customFields ?: "[]")
-            .map { Triple(it.type, it.label, TextFieldState(it.value)) }
-            .toMutableStateList()
+    val label = TextFieldState(originalPassword?.label ?: "")
+    val username = TextFieldState(originalPassword?.username ?: "")
+    val url = TextFieldState(originalPassword?.url ?: "")
+    val notes = TextFieldState(originalPassword?.notes ?: "")
+    var folder by mutableStateOf(originalPassword?.folder ?: defaultFolder)
+    var customFields = editableCustomFields(originalPassword?.customFields ?: "")
+        private set
+    var tags by mutableStateOf(originalPassword?.tags.orEmpty())
     var favorite by mutableStateOf(originalPassword?.favorite ?: false)
     var replyAutofill = false
     private var originalValues = editableValues()
 
+    /** The custom fields as they are saved, including the one with the one-time password. */
+    val customFieldsJson: String
+        get() = Json.encodeToString(customFields.map { it.toCustomField() })
+
+    var otp: OTP?
+        get() = otpField()?.let {
+            runCatching { Json.decodeFromString<OTP>(it.value.text.toString()) }.getOrNull()
+        }
+        set(otp) {
+            if (otp == null) {
+                customFields.remove(otpField())
+                return
+            }
+            val field = otpField() ?: EditableCustomField(CustomField.TYPE_DATA, OTP.CUSTOM_FIELD_LABEL)
+                .also { customFields.add(it) }
+            field.type = CustomField.TYPE_DATA
+            field.value.setTextAndPlaceCursorAtEnd(otpJson.encodeToString(otp))
+        }
+
+    private fun otpField() = customFields.find { it.label.text.toString() == OTP.CUSTOM_FIELD_LABEL }
+
     private fun editableValues(): List<String> = listOf(
         password.text.toString(), label.text.toString(), username.text.toString(),
-        url.text.toString(), notes.text.toString(), folder.text.toString(),
-        Json.encodeToString(customFields.map { CustomField(it.second, it.first, it.third.text.toString()) }
-            .toList()), favorite.toString()
+        url.text.toString(), notes.text.toString(), folder, customFieldsJson, favorite.toString(),
+        Json.encodeToString(tags)
     )
 
     fun hasChanges(): Boolean = editableValues() != originalValues
 
-    fun isValid(): Boolean {
-        if (label.text.isBlank())
-            return false
-        if (password.text.isBlank())
-            return false
-        if (!url.text.toString().isValidURL())
-            return false
-        for ((_, type, value) in customFields) {
-            when (type) {
-                CustomField.TYPE_URL -> {
-                    if (!value.text.toString().isValidURL())
-                        return false
-                }
-
-                CustomField.TYPE_EMAIL -> {
-                    if (!value.text.toString().isValidEmail())
-                        return false
-                }
-            }
-        }
-        return true
-    }
+    fun isValid(): Boolean = label.text.isNotBlank()
+            && password.text.isNotBlank()
+            && url.text.toString().isValidURL()
+            && customFields.none { it.label.text.isBlank() }
 
     companion object {
+        private val otpJson = Json { explicitNulls = false }
+
+        private fun editableCustomFields(json: String): SnapshotStateList<EditableCustomField> =
+            (if (json.isBlank()) emptyList() else Json.decodeFromString<List<CustomField>>(json))
+                .map { EditableCustomField(it.type, it.label, it.value) }
+                .toMutableStateList()
+
         val Saver: Saver<EditablePasswordState, *> = listSaver(
             save = {
                 it.editableValues() + it.replyAutofill.toString() + it.originalValues
@@ -146,13 +161,12 @@ class EditablePasswordState(
                     username.setTextAndPlaceCursorAtEnd(it[2])
                     url.setTextAndPlaceCursorAtEnd(it[3])
                     notes.setTextAndPlaceCursorAtEnd(it[4])
-                    folder.setTextAndPlaceCursorAtEnd(it[5])
-                    customFields = Json.decodeFromString<List<CustomField>>(it[6])
-                        .map { customField -> Triple(customField.type, customField.label,
-                            TextFieldState(customField.value)) }.toMutableStateList()
+                    folder = it[5]
+                    customFields = editableCustomFields(it[6])
                     favorite = it[7].toBooleanStrictOrNull() ?: false
-                    replyAutofill = it[8].toBooleanStrictOrNull() ?: false
-                    originalValues = it.subList(9, it.size)
+                    tags = Json.decodeFromString(it[8])
+                    replyAutofill = it[9].toBooleanStrictOrNull() ?: false
+                    originalValues = it.subList(10, it.size)
                 }
             }
         )
@@ -169,9 +183,11 @@ fun rememberEditablePasswordState(password: Password? = null): EditablePasswordS
 fun EditablePasswordView(
     editablePasswordState: EditablePasswordState,
     folders: List<Folder>,
+    tags: List<Tag>,
     isUpdating: Boolean,
     autofillData: AutofillData?,
     onGeneratePassword: ((Int, Boolean, Boolean) -> Deferred<String?>)?,
+    onCreateTag: (label: String) -> Deferred<String?>,
     onSavePassword: () -> Unit,
     title: String,
     onDeletePassword: (() -> Unit)? = null
@@ -183,7 +199,10 @@ fun EditablePasswordView(
     var showDeleteDialog by rememberSaveable {
         mutableStateOf(false)
     }
-    var showAddCustomFieldDialog by rememberSaveable {
+    var isEditingCustomFields by rememberSaveable {
+        mutableStateOf(false)
+    }
+    var showTagsDialog by rememberSaveable {
         mutableStateOf(false)
     }
     var showFolderDialog by rememberSaveable {
@@ -224,20 +243,12 @@ fun EditablePasswordView(
         )
     }
 
-    val emptyOtpState = rememberTextFieldState()
-    val otpState by remember(editablePasswordState) {
-        derivedStateOf {
-            editablePasswordState.customFields.firstOrNull {
-                it.second == OTP.CUSTOM_FIELD_LABEL
-            }?.third ?: emptyOtpState
-        }
-    }
-    val currentOtp by remember (otpState) {
-        derivedStateOf {
-            otpState.text.toString().takeIf { it.isNotBlank() }?.let { otpJSON ->
-                runCatching { Json.decodeFromString<OTP>(otpJSON) }.getOrNull()
-            }
-        }
+    val currentOtp by remember(editablePasswordState) { derivedStateOf { editablePasswordState.otp } }
+    val setOtp: (OTP) -> Unit = { editablePasswordState.otp = it }
+    val scanOtp = rememberOtpScanner(setOtp)
+    val pickOtpPicture = rememberOtpPicturePicker(setOtp)
+    val selectedTags = remember(tags, editablePasswordState.tags) {
+        tags.filter { it.id in editablePasswordState.tags }
     }
 
     val save = {
@@ -246,7 +257,7 @@ fun EditablePasswordView(
 
     EditForm(title = title, isUpdating = isUpdating, onSave = save) {
         item(key = "password_label") {
-            GroupedCard {
+            GroupedCard(title = stringResource(R.string.password_section_service)) {
                 CardTextField(
                     state = editablePasswordState.label,
                     label = stringResource(id = R.string.password_folder_attr_label),
@@ -257,7 +268,7 @@ fun EditablePasswordView(
                 CardTextField(
                     state = editablePasswordState.url,
                     label = stringResource(id = R.string.password_attr_url),
-                    keyboardType = KeyboardType.Uri,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
                     error = stringResource(id = R.string.error_enter_valid_url)
                         .takeIf { showFieldErrors && !editablePasswordState.url.text.toString().isValidURL() }
                 )
@@ -295,20 +306,31 @@ fun EditablePasswordView(
                     }
                 }
                 CardDivider()
-                CardField(
-                    label = stringResource(R.string.otp_title),
-                    onClick = { showOtpDialog = true }
-                ) {
-                    if (currentOtp?.secret.isNullOrBlank()) {
-                        Text(
-                            text = stringResource(R.string.otp_not_configured),
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    } else {
-                        Text(
-                            text = stringResource(R.string.otp_configured),
-                            color = MaterialTheme.colorScheme.statusGood
-                        )
+                if (currentOtp == null) {
+                    AddOtpAction(
+                        onScan = scanOtp,
+                        onPickPicture = pickOtpPicture,
+                        onAddManually = { showOtpDialog = true }
+                    )
+                } else {
+                    CardField(
+                        label = stringResource(R.string.otp_title),
+                        onClick = { showOtpDialog = true }
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Outlined.CheckCircle,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.statusGood
+                            )
+                            Text(
+                                text = stringResource(R.string.otp_configured),
+                                color = MaterialTheme.colorScheme.statusGood
+                            )
+                        }
                     }
                 }
             }
@@ -340,51 +362,94 @@ fun EditablePasswordView(
         }
 
         item(key = "password_custom_fields") {
-            GroupedCard(title = stringResource(id = R.string.password_section_custom_fields)) {
-                editablePasswordState.customFields.forEachIndexed { index, (type, label, value) ->
-                    if (label == OTP.CUSTOM_FIELD_LABEL) return@forEachIndexed
+            // Data fields hold the one-time password and what other apps keep for themselves
+            val visibleFields = editablePasswordState.customFields.filter { it.type != CustomField.TYPE_DATA }
+            GroupedCard(
+                title = stringResource(id = R.string.password_section_custom_fields),
+                action = {
+                    if (visibleFields.isNotEmpty()) {
+                        TextButton(
+                            onClick = { isEditingCustomFields = !isEditingCustomFields },
+                            contentPadding = PaddingValues(horizontal = 8.dp)
+                        ) {
+                            Text(
+                                text = stringResource(
+                                    if (isEditingCustomFields) R.string.action_done else R.string.action_edit
+                                )
+                            )
+                        }
+                    }
+                }
+            ) {
+                visibleFields.forEach { field ->
                     // Keyed by its text, so that removing a field does not hand its state to the next one
-                    key(value) {
-                        CustomTextField(
-                            type = type,
-                            label = label,
-                            value = value,
+                    key(field) {
+                        CustomFieldEditor(
+                            field = field,
                             showError = showFieldErrors,
-                            onDelete = { editablePasswordState.customFields.removeAt(index) }
+                            onDelete = if (isEditingCustomFields) {
+                                { editablePasswordState.customFields.remove(field) }
+                            } else null
                         )
                     }
                     CardDivider()
                 }
                 CardAction(
                     text = stringResource(id = R.string.action_add_custom_field),
-                    onClick = { showAddCustomFieldDialog = true }
+                    icon = Icons.Outlined.AttachFile,
+                    // The server doesn't take more
+                    enabled = editablePasswordState.customFields.size < 20,
+                    onClick = {
+                        editablePasswordState.customFields.add(EditableCustomField(CustomField.TYPE_TEXT))
+                    }
                 )
             }
         }
 
         item(key = "password_notes") {
-            GroupedCard {
+            val notesLabel = stringResource(id = R.string.password_attr_notes)
+            GroupedCard(title = notesLabel) {
                 CardTextField(
                     state = editablePasswordState.notes,
-                    label = stringResource(id = R.string.password_attr_notes),
-                    lineLimits = TextFieldLineLimits.MultiLine(minHeightInLines = 3)
+                    label = null,
+                    lineLimits = TextFieldLineLimits.MultiLine(minHeightInLines = 3),
+                    modifier = Modifier.semantics { contentDescription = notesLabel }
                 )
             }
         }
 
-        item(key = "password_metadata") {
-            GroupedCard(title = stringResource(id = R.string.password_section_metadata)) {
-                CardField(
-                    label = stringResource(id = R.string.folder),
-                    onClick = { showFolderDialog = true }
+        item(key = "password_favorite") {
+            GroupedCard {
+                FavoriteAction(
+                    isFavorite = editablePasswordState.favorite,
+                    onFavoriteChange = { editablePasswordState.favorite = it }
+                )
+            }
+        }
+
+        item(key = "password_tags") {
+            GroupedCard(title = stringResource(id = R.string.password_section_tags)) {
+                CardAction(
+                    icon = Icons.Outlined.Sell.takeIf { selectedTags.isEmpty() },
+                    showsMore = true,
+                    onClick = { showTagsDialog = true }
                 ) {
-                    Text(text = folderLabel(editablePasswordState.folder.text.toString(), folders))
+                    if (selectedTags.isEmpty()) {
+                        Text(text = stringResource(R.string.action_add_tags))
+                    } else {
+                        TagBadges(tags = selectedTags)
+                    }
                 }
-                CardDivider()
-                CardSwitch(
-                    text = stringResource(id = R.string.password_attr_favorite),
-                    checked = editablePasswordState.favorite,
-                    onCheckedChange = { editablePasswordState.favorite = it }
+            }
+        }
+
+        item(key = "password_folder") {
+            GroupedCard(title = stringResource(id = R.string.folder)) {
+                CardAction(
+                    text = folderLabel(editablePasswordState.folder, folders),
+                    icon = Icons.Outlined.Folder,
+                    showsMore = true,
+                    onClick = { showFolderDialog = true }
                 )
             }
         }
@@ -430,26 +495,25 @@ fun EditablePasswordView(
         )
     }
 
-    if (showAddCustomFieldDialog) {
-        AddCustomFieldDialog(
-            onAddClick = { type, label ->
-                editablePasswordState.customFields.add(
-                    Triple(type, label, TextFieldState())
-                )
-                showAddCustomFieldDialog = false
+    if (showTagsDialog) {
+        SelectTagsDialog(
+            tags = tags,
+            selected = editablePasswordState.tags,
+            onCreateTag = onCreateTag,
+            onConfirm = {
+                editablePasswordState.tags = it
+                showTagsDialog = false
             },
-            onDismissRequest = {
-                showAddCustomFieldDialog = false
-            }
+            onDismissRequest = { showTagsDialog = false }
         )
     }
 
     if (showFolderDialog) {
         SelectFolderDialog(
             folders = folders,
-            currentFolder = editablePasswordState.folder.text.toString(),
+            currentFolder = editablePasswordState.folder,
             onSelectClick = { folder ->
-                editablePasswordState.folder.setTextAndPlaceCursorAtEnd(folder)
+                editablePasswordState.folder = folder
                 showFolderDialog = false
             },
             onDismissRequest = {
@@ -465,26 +529,11 @@ fun EditablePasswordView(
                 showOtpDialog = false
             },
             onSaveClick = { otp ->
-                val json = Json { explicitNulls = false }
-                val newOtpField = Triple(
-                    CustomField.TYPE_DATA,
-                    OTP.CUSTOM_FIELD_LABEL,
-                    TextFieldState(json.encodeToString(otp))
-                )
-                val index = editablePasswordState.customFields.indexOfFirst { it.second == OTP.CUSTOM_FIELD_LABEL }
-                if (index != -1) {
-                    editablePasswordState.customFields[index].third.setTextAndPlaceCursorAtEnd(json.encodeToString(otp))
-                } else {
-                    editablePasswordState.customFields.add(newOtpField)
-                }
-
+                setOtp(otp)
                 showOtpDialog = false
             },
             onDeleteClick = {
-                val index = editablePasswordState.customFields.indexOfFirst { it.second == OTP.CUSTOM_FIELD_LABEL }
-                if (index != -1) {
-                    editablePasswordState.customFields.removeAt(index)
-                }
+                editablePasswordState.otp = null
                 showOtpDialog = false
             }
         )
@@ -497,44 +546,124 @@ fun folderLabel(id: String, folders: List<Folder>): String =
     folders.firstOrNull { it.id == id && it.id != FoldersApi.DEFAULT_FOLDER_UUID }?.label
         ?: stringResource(R.string.top_level_folder_name)
 
+/** Offers the ways to add a one-time password. */
 @Composable
-private fun CustomTextField(
-    type: String,
-    label: String,
-    value: TextFieldState,
-    showError: Boolean,
-    onDelete: () -> Unit
-) {
-    val deleteButton = @Composable {
-        IconButton(onClick = onDelete) {
-            Icon(
-                imageVector = Icons.Outlined.Delete,
-                contentDescription = stringResource(R.string.action_delete)
-            )
+private fun AddOtpAction(onScan: () -> Unit, onPickPicture: () -> Unit, onAddManually: () -> Unit) {
+    var isExpanded by remember { mutableStateOf(false) }
+    Box {
+        CardAction(
+            text = stringResource(R.string.action_add_otp),
+            icon = Icons.Outlined.Pin,
+            onClick = { isExpanded = true }
+        )
+        DropdownMenu(
+            expanded = isExpanded,
+            onDismissRequest = { isExpanded = false },
+            shape = RoundedCornerShape(24.dp),
+            offset = DpOffset(CardContentPadding, 0.dp)
+        ) {
+            for ((title, icon, action) in listOf(
+                Triple(R.string.scan_qr_code, Icons.Outlined.QrCode, onScan),
+                Triple(R.string.action_detect_qr_code, Icons.Outlined.Image, onPickPicture),
+                Triple(R.string.action_add_manually, Icons.Outlined.Edit, onAddManually)
+            )) {
+                DropdownMenuItem(
+                    text = { Text(text = stringResource(title)) },
+                    leadingIcon = { Icon(imageVector = icon, contentDescription = null) },
+                    onClick = {
+                        isExpanded = false
+                        action()
+                    }
+                )
+            }
         }
     }
-    if (type == CustomField.TYPE_SECRET) {
-        CardSecretTextField(state = value, label = label, trailing = deleteButton)
-        return
+}
+
+private enum class CustomFieldType(val value: String, val title: Int, val icon: ImageVector) {
+    Text(CustomField.TYPE_TEXT, R.string.custom_field_type_text, Icons.AutoMirrored.Outlined.Notes),
+    Secret(CustomField.TYPE_SECRET, R.string.custom_field_type_secret, Icons.Outlined.Key),
+    Email(CustomField.TYPE_EMAIL, R.string.custom_field_type_email, Icons.Outlined.MailOutline),
+    Url(CustomField.TYPE_URL, R.string.custom_field_type_url, Icons.Outlined.Explore),
+    File(CustomField.TYPE_FILE, R.string.custom_field_type_file, Icons.Outlined.Folder);
+
+    companion object {
+        fun of(value: String) = entries.find { it.value == value } ?: Text
     }
-    CardTextField(
-        state = value,
-        label = label,
-        keyboardType = when (type) {
-            CustomField.TYPE_EMAIL -> KeyboardType.Email
-            CustomField.TYPE_URL -> KeyboardType.Uri
-            else -> KeyboardType.Text
-        },
-        error = when {
-            !showError -> null
-            type == CustomField.TYPE_URL && !value.text.toString().isValidURL() ->
-                stringResource(id = R.string.error_enter_valid_url)
-            type == CustomField.TYPE_EMAIL && !value.text.toString().isValidEmail() ->
-                stringResource(id = R.string.error_enter_valid_email)
-            else -> null
-        },
-        trailing = deleteButton
-    )
+}
+
+/** The type, name and value of a custom field. [onDelete] is given while fields can be removed. */
+@Composable
+private fun CustomFieldEditor(field: EditableCustomField, showError: Boolean, onDelete: (() -> Unit)?) {
+    val type = CustomFieldType.of(field.type)
+    var isTypeMenuExpanded by remember { mutableStateOf(false) }
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier.padding(start = 8.dp)
+    ) {
+        if (onDelete != null) {
+            IconButton(onClick = onDelete) {
+                Icon(
+                    imageVector = Icons.Filled.RemoveCircle,
+                    contentDescription = stringResource(R.string.action_delete),
+                    tint = MaterialTheme.colorScheme.error
+                )
+            }
+        } else {
+            Box {
+                IconButton(onClick = { isTypeMenuExpanded = true }) {
+                    Icon(
+                        imageVector = type.icon,
+                        contentDescription = stringResource(R.string.custom_field_type),
+                        tint = MaterialTheme.colorScheme.primary
+                    )
+                }
+                DropdownMenu(
+                    expanded = isTypeMenuExpanded,
+                    onDismissRequest = { isTypeMenuExpanded = false },
+                    shape = RoundedCornerShape(24.dp)
+                ) {
+                    CustomFieldType.entries.forEach {
+                        DropdownMenuItem(
+                            text = { Text(text = stringResource(it.title)) },
+                            leadingIcon = { Icon(imageVector = it.icon, contentDescription = null) },
+                            trailingIcon = if (it == type) {
+                                { Icon(imageVector = Icons.Filled.Check, contentDescription = null) }
+                            } else null,
+                            onClick = {
+                                field.type = it.value
+                                isTypeMenuExpanded = false
+                            }
+                        )
+                    }
+                }
+            }
+        }
+        Column(modifier = Modifier.weight(1f)) {
+            CardTextField(
+                state = field.label,
+                label = stringResource(R.string.password_folder_attr_label),
+                error = stringResource(R.string.error_field_cannot_be_empty)
+                    .takeIf { showError && field.label.text.isBlank() }
+            )
+            CardDivider()
+            if (type == CustomFieldType.Secret) {
+                CardSecretTextField(state = field.value, label = stringResource(type.title))
+            } else {
+                CardTextField(
+                    state = field.value,
+                    label = stringResource(type.title),
+                    keyboardOptions = KeyboardOptions(
+                        keyboardType = when (type) {
+                            CustomFieldType.Email -> KeyboardType.Email
+                            CustomFieldType.Url -> KeyboardType.Uri
+                            else -> KeyboardType.Text
+                        }
+                    )
+                )
+            }
+        }
+    }
 }
 
 @Preview
@@ -544,25 +673,15 @@ fun PasswordEditPreview() {
         Surface {
             EditablePasswordView(
                 editablePasswordState = rememberEditablePasswordState().apply {
-                    customFields.add(
-                        Triple(
-                            CustomField.TYPE_TEXT,
-                            "Custom field 1",
-                            TextFieldState()
-                        )
-                    )
-                    customFields.add(
-                        Triple(
-                            CustomField.TYPE_SECRET,
-                            "Custom field 2",
-                            TextFieldState()
-                        )
-                    )
+                    customFields.add(EditableCustomField(CustomField.TYPE_TEXT, "Custom field 1"))
+                    customFields.add(EditableCustomField(CustomField.TYPE_SECRET, "Custom field 2"))
                 },
                 folders = listOf(),
+                tags = listOf(),
+                onCreateTag = { CompletableDeferred(null) },
                 isUpdating = false,
                 autofillData = null,
-                title = stringResource(R.string.screen_new_password),
+                title = stringResource(R.string.password_attr_password),
                 onSavePassword = { },
                 onDeletePassword = { },
                 onGeneratePassword = null

@@ -5,13 +5,16 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.AnimationVector1D
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.expandHorizontally
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkHorizontally
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -29,12 +32,14 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Autorenew
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.RestoreFromTrash
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.outlined.Edit
@@ -43,6 +48,7 @@ import androidx.compose.material.icons.outlined.StarOutline
 import androidx.compose.material.icons.outlined.Visibility
 import androidx.compose.material.icons.outlined.VisibilityOff
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LocalContentColor
@@ -62,6 +68,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Alignment.Companion.CenterVertically
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -69,11 +77,14 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavHostController
@@ -88,6 +99,7 @@ import com.hegocre.nextcloudpasswords.data.password.DeletedPassword
 import com.hegocre.nextcloudpasswords.data.password.Password
 import com.hegocre.nextcloudpasswords.data.password.UpdatedPassword
 import com.hegocre.nextcloudpasswords.data.password.toUpdatedPassword
+import com.hegocre.nextcloudpasswords.data.tag.Tag
 import com.hegocre.nextcloudpasswords.preferences.PreferencesManager
 import com.hegocre.nextcloudpasswords.ui.NCPScreen
 import com.hegocre.nextcloudpasswords.ui.components.markdown.MDDocument
@@ -98,9 +110,12 @@ import com.hegocre.nextcloudpasswords.ui.viewmodels.PasswordsViewModel
 import com.hegocre.nextcloudpasswords.utils.common.copyToClipboard
 import com.hegocre.nextcloudpasswords.utils.common.openUrl
 import com.hegocre.nextcloudpasswords.utils.common.openableUrl
+import com.hegocre.nextcloudpasswords.utils.crypto.sha1Hash
 import java.text.DateFormat
 import java.util.Date
 import kotlin.time.Duration.Companion.milliseconds
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.serialization.json.Json
@@ -170,6 +185,7 @@ fun PasswordDetailsContent(
 ) {
     val passwordsDecryptionState by passwordsViewModel.passwords.collectAsState()
     val folderDecryptionState by passwordsViewModel.folders.collectAsState()
+    val tags by passwordsViewModel.tags.collectAsState()
     if (passwordsDecryptionState.isLoading || folderDecryptionState.isLoading) return
     val passwords = passwordsDecryptionState.decryptedList
     val folders = folderDecryptionState.decryptedList
@@ -219,6 +235,8 @@ fun PasswordDetailsContent(
             isPage = isPage,
             getFaviconServiceRequest = if (shouldShowIcon) passwordsViewModel::getFaviconServiceRequest else null,
             passwordFolderPath = passwordFolderPath,
+            tags = tags,
+            onCreateTag = passwordsViewModel::createTag,
             onEditPassword = if (sessionOpen) {
                 {
                     onDismiss()
@@ -280,6 +298,8 @@ fun PasswordDetailsContent(
 fun PasswordItemContent(
     password: Password,
     passwordFolderPath: List<String>,
+    tags: List<Tag>,
+    onCreateTag: (label: String) -> Deferred<String?>,
     onEditPassword: (() -> Unit)?,
     onDeletePassword: (() -> Unit)?,
     onRestorePassword: (() -> Unit)?,
@@ -304,27 +324,31 @@ fun PasswordItemContent(
         }
     }
 
+    val canChange = onEditPassword != null && password.editable && !password.trashed
+    val save: (UpdatedPassword) -> Unit = { updatedPassword ->
+        updatePassword(updatedPassword, password.cseType == "CSEv1r1", {}) {
+            Toast.makeText(context, R.string.error_action_failed, Toast.LENGTH_LONG).show()
+        }
+    }
+
+    var showTagsDialog by rememberSaveable { mutableStateOf(false) }
     var showRestorePasswordDialog by rememberSaveable { mutableStateOf(false) }
     var showPermanentlyDeletePasswordDialog by rememberSaveable { mutableStateOf(false) }
 
     Column(modifier = modifier.fillMaxSize()) {
-        Row(
-            verticalAlignment = CenterVertically,
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(56.dp)
-                .padding(horizontal = 16.dp)
-        ) {
-            RoundButton(
-                icon = if (isPage) Icons.AutoMirrored.Filled.ArrowBack else Icons.Filled.Close,
-                contentDescription = stringResource(
-                    if (isPage) R.string.navigation_back else R.string.action_close_password_details
-                ),
-                onClick = onClose
-            )
-            Spacer(modifier = Modifier.weight(1f))
-            SecurityStatusIcon(password, Modifier.size(32.dp))
-        }
+        PageBar(
+            title = password.label,
+            start = {
+                RoundButton(
+                    icon = if (isPage) Icons.AutoMirrored.Filled.ArrowBack else Icons.Filled.Close,
+                    contentDescription = stringResource(
+                        if (isPage) R.string.navigation_back else R.string.action_close_password_details
+                    ),
+                    onClick = onClose
+                )
+            },
+            end = { SecurityStatusIcon(password, Modifier.size(32.dp)) }
+        )
         Box(modifier = Modifier.weight(1f)) {
             LazyColumn(modifier = Modifier.fillMaxSize()) {
                 item(key = "${password.id}_header") {
@@ -342,6 +366,17 @@ fun PasswordItemContent(
                             style = MaterialTheme.typography.headlineMedium,
                             fontWeight = FontWeight.Bold,
                             modifier = Modifier.weight(1f)
+                        )
+                    }
+                }
+
+                val passwordTags = tags.filter { it.id in password.tags.orEmpty() }
+                if (passwordTags.isNotEmpty() || canChange) {
+                    item(key = "${password.id}_tags") {
+                        TagBadges(
+                            tags = passwordTags,
+                            onClick = if (canChange) { { showTagsDialog = true } } else null,
+                            modifier = Modifier.padding(horizontal = 20.dp).padding(bottom = 24.dp)
                         )
                     }
                 }
@@ -410,19 +445,7 @@ fun PasswordItemContent(
                 }
 
                 item(key = "${password.id}_metadata") {
-                    GroupedCard(title = stringResource(R.string.password_section_metadata)) {
-                        CardField(label = stringResource(R.string.folder)) {
-                            Text(text = passwordFolderPath.reversed().joinToString(" / "))
-                        }
-                        CardDivider()
-                        CardField(label = stringResource(R.string.password_attr_created)) {
-                            Text(text = formatTimestamp(password.created))
-                        }
-                        CardDivider()
-                        CardField(label = stringResource(R.string.password_attr_updated)) {
-                            Text(text = formatTimestamp(password.updated))
-                        }
-                    }
+                    PasswordMetadata(password, passwordFolderPath)
                 }
 
                 // The last card can be scrolled out from under the floating buttons
@@ -463,16 +486,7 @@ fun PasswordItemContent(
                                 tint = LocalContentColor.current,
                                 modifier = Modifier.semantics { selected = password.favorite },
                                 onClick = {
-                                    updatePassword(
-                                        password.toUpdatedPassword(favorite = !password.favorite),
-                                        password.cseType == "CSEv1r1",
-                                        {},
-                                        {
-                                            Toast.makeText(
-                                                context, R.string.error_action_failed, Toast.LENGTH_LONG
-                                            ).show()
-                                        }
-                                    )
+                                    save(password.toUpdatedPassword(favorite = !password.favorite))
                                 }
                             )
                             FieldButton(
@@ -486,6 +500,19 @@ fun PasswordItemContent(
                 }
             }
         }
+    }
+
+    if (showTagsDialog) {
+        SelectTagsDialog(
+            tags = tags,
+            selected = password.tags.orEmpty(),
+            onCreateTag = onCreateTag,
+            onConfirm = { selected ->
+                showTagsDialog = false
+                if (selected != password.tags.orEmpty()) save(password.toUpdatedPassword(tags = selected))
+            },
+            onDismissRequest = { showTagsDialog = false }
+        )
     }
 
     if (showRestorePasswordDialog) {
@@ -623,6 +650,80 @@ private fun CustomFieldView(field: CustomField) {
         }
     )
 }
+
+/** What else is known about the password, folded away until the user wants to see it. */
+@Composable
+private fun PasswordMetadata(password: Password, folderPath: List<String>) {
+    val coroutineScope = rememberCoroutineScope()
+    val preferencesManager = PreferencesManager.getInstance(LocalContext.current)
+    val isExpanded by preferencesManager.getShowMetadata().collectAsState(initial = false)
+    val stateText = stringResource(if (isExpanded) R.string.state_expanded else R.string.state_collapsed)
+
+    Column(modifier = Modifier.padding(horizontal = 16.dp).padding(bottom = 24.dp)) {
+        Row(
+            verticalAlignment = CenterVertically,
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(24.dp))
+                .clickable(role = Role.Button) {
+                    coroutineScope.launch { preferencesManager.setShowMetadata(!isExpanded) }
+                }
+                .semantics { stateDescription = stateText }
+                .padding(horizontal = CardContentPadding, vertical = 12.dp)
+        ) {
+            SectionTitle(
+                text = stringResource(R.string.password_section_metadata),
+                modifier = Modifier.weight(1f)
+            )
+            Icon(
+                imageVector = Icons.Filled.KeyboardArrowDown,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.rotate(animateFloatAsState(if (isExpanded) 0f else -90f).value)
+            )
+        }
+        AnimatedVisibility(visible = isExpanded) {
+            Column(
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = Modifier.padding(horizontal = CardContentPadding)
+            ) {
+                MetadataRow(R.string.password_attr_created, formatTimestamp(password.created))
+                MetadataRow(R.string.password_attr_updated, formatTimestamp(password.updated))
+                MetadataRow(R.string.password_attr_encryption, encryptionText(password))
+                MetadataRow(R.string.folder, folderPath.reversed().joinToString(" \u203A "))
+                HorizontalDivider(thickness = 0.5.dp)
+                MetadataRow(R.string.password_attr_id, password.id.uppercase())
+                val hash = remember(password.password) {
+                    password.password.sha1Hash().uppercase().chunked(2).joinToString(":")
+                }
+                MetadataRow(R.string.password_attr_hash, hash)
+            }
+        }
+    }
+}
+
+@Composable
+private fun MetadataRow(label: Int, value: String) {
+    Row(horizontalArrangement = Arrangement.spacedBy(24.dp)) {
+        Text(
+            text = stringResource(label),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        Text(
+            text = value,
+            style = MaterialTheme.typography.bodySmall,
+            textAlign = TextAlign.End,
+            modifier = Modifier.weight(1f)
+        )
+    }
+}
+
+@Composable
+private fun encryptionText(password: Password): String = listOfNotNull(
+    R.string.encryption_client_side.takeIf { password.cseType != "none" },
+    R.string.encryption_server_side.takeIf { password.sseType !in listOf("none", "unknown") }
+).map { stringResource(it) }.joinToString(" & ").ifEmpty { "-" }
 
 private fun formatTimestamp(seconds: Int): String =
     DateFormat.getDateTimeInstance(DateFormat.LONG, DateFormat.SHORT).format(Date(seconds * 1000L))
@@ -791,6 +892,8 @@ fun PasswordItemPreview() {
                     updated = 0
                 ),
                 passwordFolderPath = listOf("Second", "Home"),
+                tags = listOf(),
+                onCreateTag = { CompletableDeferred(null) },
                 onEditPassword = {},
                 modifier = Modifier.padding(bottom = 16.dp),
                 updatePassword = { _, _, _, _ -> },

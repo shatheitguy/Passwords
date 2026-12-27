@@ -23,6 +23,7 @@ import kotlinx.serialization.Serializable
  * @property edited Unix timestamp when the user last changed the password.
  * @property hidden Hides the password in list / find actions.
  * @property favorite True if the user has marked the password as favorite.
+ * @property tags UUIDs of the tags of the password, or null for leaving them as they are. See [tagsToSend].
  */
 @Serializable
 data class UpdatedPassword(
@@ -41,6 +42,7 @@ data class UpdatedPassword(
     val edited: Int,
     val hidden: Boolean,
     val favorite: Boolean,
+    val tags: List<String>? = null,
 ) {
     fun encrypt(cseKey: String, csEv1Keychain: CSEv1Keychain): UpdatedPassword {
         return this.copy(
@@ -59,7 +61,8 @@ data class UpdatedPassword(
 /** An update for this decrypted password that only changes the given values. */
 fun Password.toUpdatedPassword(
     customFields: String = this.customFields,
-    favorite: Boolean = this.favorite
+    favorite: Boolean = this.favorite,
+    tags: List<String>? = null
 ) = UpdatedPassword(
     id = id,
     revision = revision,
@@ -75,5 +78,9 @@ fun Password.toUpdatedPassword(
     folder = folder,
     edited = edited,
     hidden = hidden,
-    favorite = favorite
+    favorite = favorite,
+    tags = tags?.let(::tagsToSend)
 )
+
+/** The server ignores an empty list. An empty id makes it remove all tags. */
+fun tagsToSend(tags: List<String>): List<String> = tags.ifEmpty { listOf("") }

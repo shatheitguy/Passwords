@@ -163,6 +163,9 @@ class PreferencesManager private constructor(context: Context) {
     fun getShowOTPTab(): Flow<Boolean> = getPreference(PreferenceKeys.SHOW_OTP_TAB, true)
     suspend fun setShowOTPTab(value: Boolean) = setPreference(PreferenceKeys.SHOW_OTP_TAB, value)
 
+    fun getShowMetadata(): Flow<Boolean> = getPreference(PreferenceKeys.SHOW_METADATA, false)
+    suspend fun setShowMetadata(value: Boolean) = setPreference(PreferenceKeys.SHOW_METADATA, value)
+
     fun getAppTheme(): Flow<String> = getPreference(PreferenceKeys.APP_THEME, NCPTheme.SYSTEM)
     suspend fun setAppTheme(value: String) = setPreference(PreferenceKeys.APP_THEME, value)
 
@@ -255,6 +258,7 @@ class PreferencesManager private constructor(context: Context) {
             val USE_STRICT_URL_MATCHING = booleanPreferencesKey("USE_STRICT_URL_MATCHING")
             val ORDER_BY = stringPreferencesKey("ORDER_BY")
             val SHOW_OTP_TAB = booleanPreferencesKey("SHOW_OTP_TAB")
+            val SHOW_METADATA = booleanPreferencesKey("SHOW_METADATA")
             val AUTOFILL_IGNORED_PACKAGES = stringSetPreferencesKey("AUTOFILL_IGNORED_PACKAGES")
         }
     }

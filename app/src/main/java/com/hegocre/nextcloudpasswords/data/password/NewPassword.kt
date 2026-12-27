@@ -21,6 +21,7 @@ import kotlinx.serialization.Serializable
  * @property edited Unix timestamp when the user last changed the password.
  * @property hidden Hides the password in list / find actions.
  * @property favorite True if the user has marked the password as favorite.
+ * @property tags UUIDs of the tags of the password, or null for none.
  */
 @Serializable
 data class NewPassword(
@@ -37,6 +38,7 @@ data class NewPassword(
     val edited: Int,
     val hidden: Boolean,
     val favorite: Boolean,
+    val tags: List<String>? = null,
 ) {
     fun encrypt(cseKey: String, csEv1Keychain: CSEv1Keychain): NewPassword {
         return this.copy(

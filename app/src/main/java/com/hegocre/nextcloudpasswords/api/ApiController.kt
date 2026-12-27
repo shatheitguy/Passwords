@@ -13,11 +13,15 @@ import com.hegocre.nextcloudpasswords.data.password.DeletedPassword
 import com.hegocre.nextcloudpasswords.data.password.NewPassword
 import com.hegocre.nextcloudpasswords.data.password.Password
 import com.hegocre.nextcloudpasswords.data.password.UpdatedPassword
+import com.hegocre.nextcloudpasswords.data.tag.NewTag
+import com.hegocre.nextcloudpasswords.data.tag.Tag
 import com.hegocre.nextcloudpasswords.data.user.UserController
-import com.hegocre.nextcloudpasswords.utils.common.Error
-import com.hegocre.nextcloudpasswords.utils.network.OkHttpRequest
 import com.hegocre.nextcloudpasswords.preferences.PreferencesManager
+import com.hegocre.nextcloudpasswords.utils.common.Error
 import com.hegocre.nextcloudpasswords.utils.common.Result
+import com.hegocre.nextcloudpasswords.utils.network.OkHttpRequest
+import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -27,8 +31,6 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import kotlin.time.Duration.Companion.milliseconds
-import kotlin.time.Duration.Companion.seconds
 
 /**
  * Class with methods used to interact with [the API](https://git.mdns.eu/nextcloud/passwords/-/wikis/Developers/Api)
@@ -43,6 +45,7 @@ class ApiController private constructor(context: Context) {
 
     private val passwordsApi = PasswordsApi.getInstance(server)
     private val foldersApi = FoldersApi.getInstance(server)
+    private val tagsApi = TagsApi.getInstance(server)
     private val sessionApi = SessionApi.getInstance(server)
     private val serviceApi = ServiceApi.getInstance(server)
     private val settingsApi = SettingsApi.getInstance(server)
@@ -369,6 +372,19 @@ class ApiController private constructor(context: Context) {
      */
     suspend fun listFolders(): Result<List<Folder>> = executeWithSessionRetry { code ->
         foldersApi.list(code)
+    }
+
+    /** Gets a list of the user tags via the [TagsApi] class. */
+    suspend fun listTags(): Result<List<Tag>> = executeWithSessionRetry { code ->
+        tagsApi.list(code)
+    }
+
+    /** Creates a new tag via the [TagsApi] class. Returns its id, or null if there was an error. */
+    suspend fun createTag(newTag: NewTag): String? {
+        val result = executeWithSessionRetry { code ->
+            tagsApi.create(newTag, code)
+        }
+        return (result as? Result.Success)?.data
     }
 
     /**

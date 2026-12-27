@@ -58,6 +58,8 @@ class EndToEndTest {
         shot("failure"); throw AssertionError("No $count fields")
     }
 
+    private fun type(text: String) = device.executeShellCommand("input text $text")
+
     private fun openApp() {
         context.startActivity(context.packageManager.getLaunchIntentForPackage(context.packageName)!!
             .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TASK or Intent.FLAG_ACTIVITY_NEW_TASK))
@@ -87,6 +89,12 @@ class EndToEndTest {
         tapText("Login")
         tapText("OK")
         find(By.textContains("Grant access"), 300_000).click()
+        // Given when the server was started with --encrypted
+        InstrumentationRegistry.getArguments().getString("master")?.let { masterPassword ->
+            find(By.textStartsWith("Enter master password"), 300_000).click()
+            type(masterPassword.replace(" ", "%s"))
+            tapText("Save password"); shot("01-master"); tapText("OK")
+        }
         text("Testbank")
         shot("01-list")
         for (label in listOf("GitHub", "Nextcloud", "Office printer", "Old forum", "Router")) text(label)
@@ -123,8 +131,15 @@ class EndToEndTest {
         assertTrue("$shown not in ${codes()}", shown in codes())
         shot("03-details")
         tapDesc("Show value"); text("s3cret-Bank!")
-        device.swipe(360, 1200, 360, 300, 20); text("Folder"); shot("03-details-end")
+        text("Important")
+        device.swipe(360, 1200, 360, 300, 20)
+        if (!device.hasObject(By.text("Encryption"))) tapText("Metadata")
+        text("Encryption"); device.swipe(360, 1200, 360, 300, 20)
+        text("Root Folder"); text("Hash"); shot("03-details-end")
+        tapText("Metadata"); gone("Encryption")
         tapDesc("Back"); text("Router")
+        tapText("Old Android code"); find(By.text(java.util.regex.Pattern.compile("\\d{3} \\d{3}")))
+        text("Add Tags"); shot("03-untagged"); tapDesc("Back"); text("Router")
     }
 
     @Test
@@ -132,14 +147,26 @@ class EndToEndTest {
         openApp()
         text("Testbank")
         tapDesc("Create"); tapText("Password")
-        text("New Password"); shot("04-new")
+        text("Service"); shot("04-new")
         val (label, url, username, password) = fields(4)
         label.text = "Webshop"; url.text = "shop.example"; username.text = "carol"; password.text = "pw-1"
         tapDesc("Generate password"); shot("04-generate")
         tapText("OK"); gone("Include numbers")
-        Thread.sleep(3000); shot("04-filled")
-        tapDesc("Save")
-        text("Webshop"); gone("New Password")
+        Thread.sleep(3000)
+        tapText("Add One-Time Password"); text("Detect QR Code In Picture"); shot("04-code-menu")
+        tapText("Add Manually"); tapText("Secret"); type("GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ"); shot("04-code")
+        tapText("OK"); text("Configured"); shot("04-filled")
+        device.swipe(360, 1200, 360, 500, 40); tapText("Add Custom Field"); shot("04-custom-field")
+        device.findObjects(By.text("Name")).maxBy { it.visibleBounds.top }.click(); type("PIN")
+        repeat(3) { device.swipe(360, 700, 360, 300, 20) }
+        tapText("Add Tags"); tapText("Create Tag"); type("Shopping"); tapDesc("Create Tag")
+        find(By.checked(true).hasDescendant(By.text("Shopping"))); tapText("Family"); shot("04-tags")
+        tapText("OK"); gone("Edit Tags"); text("Shopping"); shot("04-filled-end")
+        tapDesc("Save"); gone("Root Folder")
+        tapText("Webshop"); text("Shopping"); text("Family"); text("PIN")
+        val shown = find(By.text(java.util.regex.Pattern.compile("\\d{3} \\d{3}"))).text.replace(" ", "")
+        assertTrue("$shown not in ${codes()}", shown in codes())
+        shot("04-saved")
     }
 
     @Test
@@ -147,7 +174,7 @@ class EndToEndTest {
         openApp()
         text("Webshop").longClick(); text("Copy password"); shot("05-menu")
         tapText("Favorite"); find(By.desc("Favorite").hasParent(By.hasDescendant(By.text("Webshop"))), 5_000)
-        text("Webshop").longClick(); tapText("Edit"); text("Edit Password")
+        text("Webshop").longClick(); tapText("Edit"); text("Service"); shot("05-edit")
         fields(4)[0].text = "Webshop 2"; tapDesc("Save"); text("Webshop 2")
         text("Webshop 2").longClick(); tapText("Delete"); shot("05-delete")
         find(By.textStartsWith("This element will be deleted"))

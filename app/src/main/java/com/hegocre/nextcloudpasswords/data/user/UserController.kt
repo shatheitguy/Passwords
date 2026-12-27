@@ -49,6 +49,7 @@ class UserController private constructor(context: Context) {
         withContext(Dispatchers.IO) {
             passwordDatabase.passwordDao.deleteDatabase()
             folderDatabase.folderDao.deleteDatabase()
+            folderDatabase.tagDao.deleteDatabase()
         }
         _preferencesManager.clear()
     }

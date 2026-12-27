@@ -31,13 +31,13 @@
     <string name="action_close_password_details">Close password details</string>
     <string name="action_search_with_count">Search (%1$d)</string>
     <string name="action_search_in_place_with_count">Search in %1$s (%2$d)</string>
-    <string name="password_folder_attr_label">Label</string>
+    <string name="password_folder_attr_label">Name</string>
     <string name="custom_field_label">Label</string>
     <string name="password_attr_username">Username</string>
     <string name="password_attr_url">URL</string>
     <string name="custom_field_type_url">URL</string>
     <string name="error_password_saving_failed">Password saving has failed. Please, try again</string>
-    <string name="action_delete_password">Delete password</string>
+    <string name="action_delete_password">Delete Password</string>
     <string name="error_password_deleting_failed">Password deleting has failed. Please, try again</string>
     <string name="dialog_delete_element_text">This element will be deleted. Please, confirm this action</string>
     <string name="dialog_permanently_delete_element_text">This element will be permanently deleted. Please, confirm this action</string>
@@ -46,7 +46,7 @@
     <string name="password_attr_notes">Notes</string>
     <string name="copied">%s copied</string>
     <string name="password_attr_favorite">Favorite</string>
-    <string name="action_add_custom_field">New custom field</string>
+    <string name="action_add_custom_field">Add Custom Field</string>
     <string name="custom_field_type">Field type</string>
     <string name="custom_field_type_text">Text</string>
     <string name="custom_field_type_email">Email</string>
@@ -73,7 +73,7 @@
     <string name="action_clear_search_query">Clear search query</string>
     <string name="action_generate_password">Generate password</string>
     <string name="action_copy_value">Copy value</string>
-    <string name="top_level_folder_name">Home</string>
+    <string name="top_level_folder_name">Root Folder</string>
     <string name="folder">Folder</string>
     <string name="action_select">Select</string>
     <string name="action_create_element">Create</string>
@@ -159,7 +159,7 @@
     <string name="error_missing_counter">HOTP requires a \'counter\' parameter</string>
     <string name="show_advanced_options">Show advanced options</string>
     <string name="toggle_advanced_options">Toggle advanced options</string>
-    <string name="scan_qr_code">Scan QR code</string>
+    <string name="scan_qr_code">Scan QR Code</string>
     <string name="otp_secret">Secret</string>
     <string name="otp_title">One-Time Password</string>
     <string name="otp_type">Type</string>

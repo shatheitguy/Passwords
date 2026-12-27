@@ -6,7 +6,7 @@ public class Form extends Activity {
   EditText field(LinearLayout l, String hint, int type, String... autofill) {
     EditText e = new EditText(this); e.setId(View.generateViewId()); e.setHint(hint); e.setInputType(type);
     if (autofill.length > 0) e.setAutofillHints(autofill); l.addView(e, new LinearLayout.LayoutParams(-1, 130)); return e; }
-  @Override protected void onCreate(Bundle b) { super.onCreate(b);
+  @Override protected void onCreate(Bundle b) { super.onCreate(b); setTitle("Form");
     LinearLayout l = new LinearLayout(this); l.setOrientation(LinearLayout.VERTICAL); l.setPadding(30, 60, 30, 30);
     String k = getIntent().getStringExtra("kind"); if (k == null) k = "login";
     int number = InputType.TYPE_CLASS_NUMBER;

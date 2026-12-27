@@ -30,6 +30,9 @@ import com.hegocre.nextcloudpasswords.data.password.PasswordController
 import com.hegocre.nextcloudpasswords.data.password.UpdatedPassword
 import com.hegocre.nextcloudpasswords.data.password.toUpdatedPassword
 import com.hegocre.nextcloudpasswords.data.serversettings.ServerSettings
+import com.hegocre.nextcloudpasswords.data.tag.NewTag
+import com.hegocre.nextcloudpasswords.data.tag.Tag
+import com.hegocre.nextcloudpasswords.data.tag.TagController
 import com.hegocre.nextcloudpasswords.data.user.UserController
 import com.hegocre.nextcloudpasswords.preferences.PreferencesManager
 import com.hegocre.nextcloudpasswords.utils.crypto.ListDecryptionState
@@ -161,6 +164,21 @@ class PasswordsViewModel(application: Application) : AndroidViewModel(applicatio
         scope = viewModelScope,
         started = SharingStarted.WhileSubscribed(5_000),
         initialValue = ListDecryptionState(isLoading = true)
+    )
+
+    val tags: StateFlow<List<Tag>> = combine(
+        TagController.getInstance(getApplication()).getTags(),
+        csEv1Keychain,
+    ) { encryptedTags, key ->
+        withContext(Dispatchers.Default) {
+            encryptedTags.mapNotNull { it.decrypt(key) }
+                .filter { !it.trashed && !it.hidden }
+                .sortedBy { it.label.lowercase() }
+        }
+    }.stateIn(
+        scope = viewModelScope,
+        started = SharingStarted.WhileSubscribed(5_000),
+        initialValue = emptyList()
     )
 
     data class VaultLists(
@@ -314,6 +332,7 @@ class PasswordsViewModel(application: Application) : AndroidViewModel(applicatio
                     coroutineScope {
                         launch { PasswordController.getInstance(getApplication()).syncPasswords() }
                         launch { FolderController.getInstance(getApplication()).syncFolders() }
+                        launch { TagController.getInstance(getApplication()).syncTags() }
                     }
                     makeCodesReadableOnIphone()
                 } finally {
@@ -500,6 +519,31 @@ class PasswordsViewModel(application: Application) : AndroidViewModel(applicatio
             }
             sync()
             true
+        }
+    }
+
+    /** Creates a tag with a random color and gives its id, or null if there was an error. */
+    fun createTag(label: String): Deferred<String?> = viewModelScope.async {
+        val newTag = NewTag(
+            label = label,
+            color = Tag.COLORS.random(),
+            cseType = "none",
+            cseKey = "",
+            edited = (System.currentTimeMillis() / 1000).toInt(),
+            hidden = false,
+            favorite = false
+        )
+        val keychain = csEv1Keychain.value
+        try {
+            apiController.createTag(
+                if (keychain != null && serverSettings.value.encryptionCse != 0) {
+                    newTag.encrypt(keychain.current, keychain)
+                } else newTag
+            )?.also { TagController.getInstance(getApplication()).syncTags() }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            null
         }
     }
 

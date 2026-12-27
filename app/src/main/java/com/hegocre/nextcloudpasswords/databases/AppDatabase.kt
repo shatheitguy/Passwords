@@ -11,17 +11,33 @@ import com.hegocre.nextcloudpasswords.data.folder.Folder
 import com.hegocre.nextcloudpasswords.data.password.Password
 import com.hegocre.nextcloudpasswords.databases.folderdatabase.FolderDatabaseDao
 import com.hegocre.nextcloudpasswords.databases.passworddatabase.PasswordDatabaseDao
+import androidx.room.TypeConverter
+import androidx.room.TypeConverters
+import com.hegocre.nextcloudpasswords.data.tag.Tag
+import com.hegocre.nextcloudpasswords.databases.tagdatabase.TagDatabaseDao
+import kotlinx.serialization.json.Json
 
 @Database(
-    entities = [Folder::class, Password::class],
-    version = 3,
+    entities = [Folder::class, Password::class, Tag::class],
+    version = 4,
     autoMigrations = [
-        AutoMigration(from = 2, to = 3, spec = AppDatabase.DeleteFaviconsMigration::class)
+        AutoMigration(from = 2, to = 3, spec = AppDatabase.DeleteFaviconsMigration::class),
+        AutoMigration(from = 3, to = 4)
     ]
 )
+@TypeConverters(AppDatabase.Converters::class)
 abstract class AppDatabase : RoomDatabase() {
     abstract val passwordDao: PasswordDatabaseDao
     abstract val folderDao: FolderDatabaseDao
+    abstract val tagDao: TagDatabaseDao
+
+    class Converters {
+        @TypeConverter
+        fun fromStringList(value: List<String>?): String? = value?.let { Json.encodeToString(it) }
+
+        @TypeConverter
+        fun toStringList(value: String?): List<String>? = value?.let { Json.decodeFromString(it) }
+    }
 
     @DeleteTable(tableName = "favicons")
     class DeleteFaviconsMigration : AutoMigrationSpec

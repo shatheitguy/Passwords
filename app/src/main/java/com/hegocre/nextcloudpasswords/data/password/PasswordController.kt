@@ -6,6 +6,7 @@ import com.hegocre.nextcloudpasswords.databases.AppDatabase
 import com.hegocre.nextcloudpasswords.utils.common.Result
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
 
 /**
@@ -27,16 +28,15 @@ class PasswordController private constructor(context: Context) {
             val result = apiController.listPasswords()
             val trashedResult = apiController.listTrashedPasswords()
             if (result is Result.Success && trashedResult is Result.Success) {
-                val savedPasswordsSet =
-                    passwordDatabase.passwordDao.fetchAllPasswordsId().toHashSet()
+                val savedPasswords = passwordDatabase.passwordDao.fetchAllPasswords().first()
+                    .associateByTo(HashMap()) { it.id }
                 for (password in result.data.plus(trashedResult.data)) {
-                    val oldRevision = passwordDatabase.passwordDao.getPasswordRevision(password.id)
-                    if (oldRevision == null || oldRevision != password.revision) {
+                    // Tags and the security status can change without a new revision
+                    if (savedPasswords.remove(password.id) != password) {
                         passwordDatabase.passwordDao.insertPassword(password)
                     }
-                    savedPasswordsSet.remove(password.id)
                 }
-                for (id in savedPasswordsSet) {
+                for (id in savedPasswords.keys) {
                     passwordDatabase.passwordDao.deletePassword(id)
                 }
             }
