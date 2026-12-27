@@ -70,7 +70,7 @@ private fun Context.readOtp(url: String, onOtp: (OTP) -> Unit) {
 }
 
 /** The text of the QR code in the picture, or null if there is none or it can't be opened. */
-private fun Context.readQrCode(picture: Uri): String? = try {
+internal fun Context.readQrCode(picture: Uri): String? = try {
     val size = BitmapFactory.Options().apply { inJustDecodeBounds = true }
     contentResolver.openInputStream(picture)?.use { BitmapFactory.decodeStream(it, null, size) }
     val options = BitmapFactory.Options().apply {

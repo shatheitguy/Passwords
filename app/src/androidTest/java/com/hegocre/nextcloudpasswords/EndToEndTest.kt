@@ -4,6 +4,7 @@ import android.content.Intent
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
 import androidx.test.uiautomator.BySelector
+import androidx.test.uiautomator.StaleObjectException
 import androidx.test.uiautomator.Configurator
 import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.UiObject2
@@ -25,6 +26,8 @@ import javax.crypto.spec.SecretKeySpec
 /** Needs the stand-in server and the form app in tools/e2e, see the README there. */
 @FixMethodOrder(MethodSorters.NAME_ASCENDING)
 class EndToEndTest {
+    /** "12345678901234567890" in Base32, like the server has it. */
+    private val secret = "GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ"
     private val instrumentation = InstrumentationRegistry.getInstrumentation()
     private val context = instrumentation.targetContext
     private val device = UiDevice.getInstance(instrumentation)
@@ -42,8 +45,16 @@ class EndToEndTest {
             throw AssertionError("Not shown: $selector")
         }
     private fun text(text: String) = find(By.text(text))
-    private fun tapText(text: String) = text(text).click()
-    private fun tapDesc(desc: String) = find(By.desc(desc)).click()
+    private fun tap(selector: BySelector) {
+        try {
+            find(selector).click()
+        } catch (_: StaleObjectException) {
+            // The screen changed since it was found, for example at the end of a sync
+            find(selector).click()
+        }
+    }
+    private fun tapText(text: String) = tap(By.text(text))
+    private fun tapDesc(desc: String) = tap(By.desc(desc))
     private fun gone(text: String) = assertTrue("Still shown: $text", device.wait(Until.gone(By.text(text)), 60_000))
     private fun shot(name: String) {
         Thread.sleep(700)
@@ -59,10 +70,9 @@ class EndToEndTest {
         shot("failure"); throw AssertionError("No $count fields")
     }
 
-    /** Emulators can be slow, and the text only arrives after the command has ended. */
-    private fun type(text: String) {
-        device.executeShellCommand("input text $text")
-        Thread.sleep(250L * text.length)
+    /** In short pieces, because Android drops keys that a slow emulator gets to after 10 seconds. */
+    private fun type(text: String) = text.chunked(4).forEach {
+        device.executeShellCommand("input text ${it.replace(" ", "%s")}")
     }
     private val suggestion get() = find(By.text("Testbank - alice"))
 
@@ -98,7 +108,7 @@ class EndToEndTest {
         // Given when the server was started with --encrypted
         InstrumentationRegistry.getArguments().getString("master")?.let { masterPassword ->
             find(By.textStartsWith("Enter master password"), 300_000).click()
-            type(masterPassword.replace(" ", "%s"))
+            type(masterPassword)
             tapText("Save password"); shot("01-master"); tapText("OK")
         }
         text("Testbank")
@@ -160,7 +170,8 @@ class EndToEndTest {
         tapText("OK"); gone("Include numbers")
         Thread.sleep(3000)
         tapText("Add One-Time Password"); text("Detect QR Code In Picture"); shot("04-code-menu")
-        tapText("Add Manually"); tapText("Secret"); type("GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ"); shot("04-code")
+        tapText("Add Manually"); tapText("Secret"); type(secret)
+        tapDesc(context.getString(R.string.text_input_show_secret_toggle)); text(secret); shot("04-code")
         tapText("OK"); text("Configured"); shot("04-filled")
         device.swipe(360, 1200, 360, 500, 40); tapText("Add Custom Field"); shot("04-custom-field")
         device.findObjects(By.text("Name")).maxBy { it.visibleBounds.top }.click(); type("PIN")

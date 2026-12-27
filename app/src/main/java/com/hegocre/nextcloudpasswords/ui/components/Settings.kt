@@ -237,6 +237,8 @@ fun ButtonGroupPreference(
                         lastIndex -> ButtonGroupDefaults.connectedTrailingButtonShapes()
                         else -> ButtonGroupDefaults.connectedMiddleButtonShapes()
                     },
+                    // Leaves room for "Passwords" on narrow phones
+                    contentPadding = PaddingValues(horizontal = 8.dp),
                     modifier = Modifier
                         .weight(1f)
                         .semantics { role = Role.RadioButton }
