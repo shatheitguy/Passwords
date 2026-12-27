@@ -20,12 +20,9 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.outlined.Campaign
 import androidx.compose.material.icons.outlined.Code
 import androidx.compose.material.icons.outlined.Description
-import androidx.compose.material.icons.outlined.Handshake
-import androidx.compose.material.icons.outlined.History
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material.icons.outlined.Policy
-import androidx.compose.material.icons.outlined.Web
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -55,6 +52,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
+import com.hegocre.nextcloudpasswords.BuildConfig
 import com.hegocre.nextcloudpasswords.R
 import com.hegocre.nextcloudpasswords.ui.theme.NextcloudPasswordsTheme
 
@@ -140,49 +138,31 @@ fun NCPAboutScreen(
                                         onLogoLongPressed?.invoke()
                                     }
                                 )
-                                AboutTextField(
-                                    icon = {
-                                        Icon(
-                                            imageVector = Icons.Outlined.Code,
-                                            contentDescription = stringResource(id = R.string.source_code)
-                                        )
-                                    },
-                                    primaryText = { Text(text = stringResource(id = R.string.source_code)) },
-                                    onClick = { uriHandler.openUri(repoUrl) }
-                                )
+                                if (BuildConfig.SOURCE_URL.isNotBlank()) {
+                                    AboutTextField(
+                                        icon = {
+                                            Icon(
+                                                imageVector = Icons.Outlined.Code,
+                                                contentDescription = stringResource(id = R.string.source_code)
+                                            )
+                                        },
+                                        primaryText = { Text(text = stringResource(id = R.string.source_code)) },
+                                        onClick = { uriHandler.openUri(BuildConfig.SOURCE_URL) }
+                                    )
+                                }
 
-                                AboutTextField(
-                                    icon = {
-                                        Icon(
-                                            imageVector = Icons.Outlined.History,
-                                            contentDescription = stringResource(id = R.string.changelog)
-                                        )
-                                    },
-                                    primaryText = { Text(text = stringResource(id = R.string.changelog)) },
-                                    onClick = { uriHandler.openUri(changelogUrl) }
-                                )
-
-                                AboutTextField(
-                                    icon = {
-                                        Icon(
-                                            imageVector = Icons.Outlined.Campaign,
-                                            contentDescription = stringResource(id = R.string.help_suggestions)
-                                        )
-                                    },
-                                    primaryText = { Text(text = stringResource(id = R.string.help_suggestions)) },
-                                    onClick = { uriHandler.openUri("$repoUrl/issues") }
-                                )
-
-                                AboutTextField(
-                                    icon = {
-                                        Icon(
-                                            imageVector = Icons.Outlined.Handshake,
-                                            contentDescription = stringResource(id = R.string.contribute)
-                                        )
-                                    },
-                                    primaryText = { Text(text = stringResource(id = R.string.contribute)) },
-                                    onClick = { uriHandler.openUri(contributeUrl) }
-                                )
+                                if (BuildConfig.SUPPORT_URL.isNotBlank()) {
+                                    AboutTextField(
+                                        icon = {
+                                            Icon(
+                                                imageVector = Icons.Outlined.Campaign,
+                                                contentDescription = stringResource(id = R.string.help_suggestions)
+                                            )
+                                        },
+                                        primaryText = { Text(text = stringResource(id = R.string.help_suggestions)) },
+                                        onClick = { uriHandler.openUri(BuildConfig.SUPPORT_URL) }
+                                    )
+                                }
 
                                 AboutTextField(
                                     icon = {
@@ -195,16 +175,18 @@ fun NCPAboutScreen(
                                     onClick = { showLicensesDialog = true }
                                 )
 
-                                AboutTextField(
-                                    icon = {
-                                        Icon(
-                                            imageVector = Icons.Outlined.Policy,
-                                            contentDescription = stringResource(id = R.string.privacy_policy)
-                                        )
-                                    },
-                                    primaryText = { Text(text = stringResource(id = R.string.privacy_policy)) },
-                                    onClick = { uriHandler.openUri(policyUrl) }
-                                )
+                                if (BuildConfig.PRIVACY_URL.isNotBlank()) {
+                                    AboutTextField(
+                                        icon = {
+                                            Icon(
+                                                imageVector = Icons.Outlined.Policy,
+                                                contentDescription = stringResource(id = R.string.privacy_policy)
+                                            )
+                                        },
+                                        primaryText = { Text(text = stringResource(id = R.string.privacy_policy)) },
+                                        onClick = { uriHandler.openUri(BuildConfig.PRIVACY_URL) }
+                                    )
+                                }
                             }
                         }
                     }
@@ -219,11 +201,18 @@ fun NCPAboutScreen(
                         ) {
                             Column(modifier = Modifier.padding(vertical = 8.dp)) {
                                 Text(
-                                    text = stringResource(id = R.string.author),
+                                    text = stringResource(id = R.string.based_on),
                                     style = MaterialTheme.typography.titleMedium,
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .padding(vertical = 12.dp, horizontal = 16.dp),
+                                        .padding(top = 12.dp, start = 16.dp, end = 16.dp),
+                                )
+                                Text(
+                                    text = stringResource(id = R.string.based_on_notice),
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(vertical = 8.dp, horizontal = 16.dp),
                                 )
 
                                 for ((key, value) in authors) {
@@ -242,12 +231,23 @@ fun NCPAboutScreen(
                                 AboutTextField(
                                     icon = {
                                         Icon(
-                                            imageVector = Icons.Outlined.Web,
-                                            contentDescription = stringResource(id = R.string.website)
+                                            imageVector = Icons.Outlined.Code,
+                                            contentDescription = stringResource(id = R.string.source_code)
                                         )
                                     },
-                                    primaryText = { Text(text = stringResource(id = R.string.website)) },
-                                    onClick = { uriHandler.openUri(websiteUrl) }
+                                    primaryText = { Text(text = stringResource(id = R.string.source_code)) },
+                                    onClick = { uriHandler.openUri(upstreamUrl) }
+                                )
+
+                                AboutTextField(
+                                    icon = {
+                                        Icon(
+                                            imageVector = Icons.Outlined.Description,
+                                            contentDescription = stringResource(id = R.string.license_gpl)
+                                        )
+                                    },
+                                    primaryText = { Text(text = stringResource(id = R.string.license_gpl)) },
+                                    onClick = { uriHandler.openUri(gplUrl) }
                                 )
                             }
                         }
@@ -367,11 +367,9 @@ fun LicensesDialog(
     }
 }
 
-const val policyUrl = "https://hegocre.com/nextcloudpasswords/privacy.html"
-const val repoUrl = "https://github.com/hegocre/NextcloudPasswords"
-const val websiteUrl = "https://hegocre.com/"
-const val changelogUrl = "https://github.com/hegocre/NextcloudPasswords/releases/latest"
-const val contributeUrl = "https://github.com/hegocre/NextcloudPasswords#contribute"
+/** The project this app is a modified version of. */
+const val upstreamUrl = "https://github.com/hegocre/NextcloudPasswords"
+const val gplUrl = "https://www.gnu.org/licenses/gpl-3.0.html"
 val authors = mapOf(
     "Hector Godoy" to "https://github.com/hegocre",
 )

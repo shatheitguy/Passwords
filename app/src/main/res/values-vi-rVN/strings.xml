@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Nextcloud Mật khẩu</string>
     <string name="content_description_site_favicon">Biểu tượng trang web</string>
     <string name="action_login">Đăng nhập</string>
     <string name="login_server_url">URL máy chủ</string>

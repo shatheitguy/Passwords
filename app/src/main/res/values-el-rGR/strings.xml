@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Nextcloud Κωδικοί Πρόσβασης</string>
     <string name="content_description_site_favicon">Εικονίδιο ιστότοπου</string>
     <string name="action_login">Σύνδεση</string>
     <string name="login_server_url">Διεύθυνση URL Σέρβερου</string>

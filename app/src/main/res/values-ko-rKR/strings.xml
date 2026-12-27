@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Nextcloud 비밀번호</string>
     <string name="content_description_site_favicon">사이트 아이콘</string>
     <string name="action_login">로그인</string>
     <string name="login_server_url">서버 URL</string>

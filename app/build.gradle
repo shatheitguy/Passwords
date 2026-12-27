@@ -14,6 +14,15 @@ java {
     }
 }
 
+// Name, ID and links of this build: see branding.properties in the project root.
+def branding = new Properties()
+rootProject.file('branding.properties').withReader('UTF-8') { branding.load(it) }
+def brand = { String key -> (branding.getProperty(key) ?: '').trim() }
+def quoted = { String value -> '"' + value.replace('\\', '\\\\').replace('"', '\\"') + '"' }
+['app.name', 'app.id'].each {
+    if (brand(it).isEmpty()) throw new GradleException("$it must be set in branding.properties")
+}
+
 android {
     namespace = 'com.hegocre.nextcloudpasswords'
     compileSdk {
@@ -26,7 +35,7 @@ android {
     def vName = "1.3.1"
 
     defaultConfig {
-        applicationId "com.hegocre.nextcloudpasswords"
+        applicationId brand('app.id')
         minSdk 24
         targetSdk 37
         versionCode vCode
@@ -37,8 +46,13 @@ android {
             useSupportLibrary = true
         }
 
+        resValue "string", "app_name", brand('app.name')
         resValue "string", "version_name", vName
         resValue "string", "version_code", vCode.toString()
+
+        buildConfigField "String", "SOURCE_URL", quoted(brand('app.sourceUrl'))
+        buildConfigField "String", "SUPPORT_URL", quoted(brand('app.supportUrl'))
+        buildConfigField "String", "PRIVACY_URL", quoted(brand('app.privacyUrl'))
     }
 
     androidResources {

@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Nextcloud Lösenord</string>
     <string name="content_description_site_favicon">Sajtfavicon</string>
     <string name="action_login">Logga in</string>
     <string name="login_server_url">Servrar URL</string>

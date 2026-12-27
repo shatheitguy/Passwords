@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Nextcloud パスワード</string>
     <string name="content_description_site_favicon">サイトファビコン</string>
     <string name="action_login">ログイン</string>
     <string name="login_server_url">サーバーURL</string>

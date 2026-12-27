@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Nextcloud Passwords</string>
     <string name="content_description_site_favicon">網站圖示</string>
     <string name="action_login">登入</string>
     <string name="login_server_url">伺服器網址</string>

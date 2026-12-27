@@ -1,5 +1,4 @@
 <resources>
-    <string name="app_name">Nextcloud Passwords</string>
     <string name="content_description_site_favicon">Site favicon</string>
     <string name="action_login">Login</string>
     <string name="login_server_url">Server URL</string>
@@ -188,4 +187,7 @@
     <string name="action_restore">Restore</string>
     <string name="error_could_not_delete_password">Could not delete password</string>
     <string name="error_could_not_restore_password">Could not restore password</string>
+    <string name="based_on" translatable="false">Based on Nextcloud Passwords</string>
+    <string name="based_on_notice" translatable="false">This is a modified version of Nextcloud Passwords, Copyright (C) Hèctor Godoy. It is an independent app, not made or endorsed by the original author or by Nextcloud GmbH. It is free software under the GNU GPL v3 or later and comes with no warranty.</string>
+    <string name="license_gpl" translatable="false">GNU General Public License v3</string>
 </resources>
