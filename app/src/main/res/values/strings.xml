@@ -188,7 +188,7 @@
     <string name="error_could_not_delete_password">Could not delete password</string>
     <string name="error_could_not_restore_password">Could not restore password</string>
     <string name="based_on" translatable="false">Based on Nextcloud Passwords</string>
-    <string name="based_on_notice" translatable="false">This is a modified version of Nextcloud Passwords, Copyright (C) Hèctor Godoy. It is an independent app, not made or endorsed by the original author or by Nextcloud GmbH. It is free software under the GNU GPL v3 or later and comes with no warranty.</string>
+    <string name="based_on_notice" translatable="false">This is a modified version of Nextcloud Passwords, Copyright (C) Hèctor Godoy. The changes are by shatheitguy. It is an independent app, not made or endorsed by the original author or by Nextcloud GmbH. It is free software under the GNU GPL v3 or later and comes with no warranty.</string>
     <string name="license_gpl" translatable="false">GNU General Public License v3</string>
     <string name="filter_all">All</string>
     <string name="action_filter_and_sort">Filter and sort</string>
