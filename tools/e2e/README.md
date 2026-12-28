@@ -10,7 +10,7 @@ passwords and one-time codes into another app. It is skipped unless `e2e` is pas
     form/build.sh && adb install form/out/form.apk
     cd ../.. && ./gradlew :app:installDebug :app:installDebugAndroidTest
     adb shell am instrument -w -e e2e true -e class com.hegocre.nextcloudpasswords.EndToEndTest \
-        com.example.password.debug.test/androidx.test.runner.AndroidJUnitRunner
+        password.shatheitguy.app.debug.test/androidx.test.runner.AndroidJUnitRunner
 
 Start with an emulator where the app is not logged in, and only with this server: the test creates
 and deletes entries.
@@ -19,10 +19,10 @@ To test end-to-end encryption, install PyNaCl, start the server with `--encrypte
 `-e master correct\ horse\ battery` to the last command.
 
 `LocalModeTest` does the same for the app without a server, and saves backups by hand and automatically. It needs the
-form app but no server, and an app that was not set up yet (`adb shell pm clear com.example.password.debug`):
+form app but no server, and an app that was not set up yet (`adb shell pm clear password.shatheitguy.app.debug`):
 
     adb shell am instrument -w -e local true -e class com.hegocre.nextcloudpasswords.LocalModeTest \
-        com.example.password.debug.test/androidx.test.runner.AndroidJUnitRunner
+        password.shatheitguy.app.debug.test/androidx.test.runner.AndroidJUnitRunner
 
 It ends with "Process crashed", because its last step deletes everything and the app restarts itself. Then run
 `LocalRestoreTest` in the same way, which starts again with the automatic backup.
