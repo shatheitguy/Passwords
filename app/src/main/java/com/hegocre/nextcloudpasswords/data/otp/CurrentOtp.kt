@@ -10,9 +10,8 @@ import kotlinx.serialization.json.Json
  * counter-based codes, and both are null if there is no usable code.
  */
 fun currentOtp(customFields: String): Pair<String?, Long?> {
-    if (customFields.isBlank()) return Pair(null, null)
     return try {
-        Json.decodeFromString<List<CustomField>>(customFields)
+        CustomField.listFrom(customFields)
             .find { it.label == OTP.CUSTOM_FIELD_LABEL }
             ?.let { Json.decodeFromString<OTP>(it.value).getCurrent() }
     } catch (_: Exception) {

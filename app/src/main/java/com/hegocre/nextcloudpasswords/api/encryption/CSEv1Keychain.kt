@@ -6,6 +6,7 @@ import com.goterl.lazysodium.interfaces.SecretBox
 import com.hegocre.nextcloudpasswords.BuildConfig
 import com.hegocre.nextcloudpasswords.api.exceptions.SodiumDecryptionException
 import com.hegocre.nextcloudpasswords.utils.crypto.LazySodiumUtils
+import com.hegocre.nextcloudpasswords.utils.crypto.decodeBinary
 import org.json.JSONException
 import org.json.JSONObject
 
@@ -46,7 +47,7 @@ data class CSEv1Keychain(
             val sodium = LazySodiumUtils.getSodium()
 
             val p = sodium.bytes(password)
-            val key = sodium.sodiumHex2Bin(encryptedJson)
+            val key = encryptedJson.decodeBinary()
             val keySalt = key.sliceArray(0 until PwHash.SALTBYTES)
             val keyPayload = key.sliceArray(PwHash.SALTBYTES until key.size)
 

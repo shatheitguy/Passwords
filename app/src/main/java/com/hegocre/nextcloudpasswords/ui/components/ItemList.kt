@@ -236,17 +236,7 @@ fun PasswordOTPRow(
 ) {
     val context = LocalContext.current
 
-    val customFields = remember(password.customFields) {
-        try {
-            if (password.customFields.isNotBlank()) {
-                Json.decodeFromString<List<CustomField>>(password.customFields)
-            } else {
-                listOf()
-            }
-        } catch (_: Exception) {
-            listOf()
-        }
-    }
+    val customFields = remember(password.customFields) { CustomField.listFrom(password.customFields) }
 
     val customFieldOtp = remember(customFields) {
         customFields.find { it.label == OTP.CUSTOM_FIELD_LABEL }

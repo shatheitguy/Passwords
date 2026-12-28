@@ -9,6 +9,7 @@ import com.hegocre.nextcloudpasswords.data.password.Password
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.security.MessageDigest
+import kotlin.io.encoding.Base64
 
 suspend fun List<Password>.decryptPasswords(csEv1Keychain: CSEv1Keychain? = null): List<Password> =
     withContext(Dispatchers.Default) {
@@ -39,6 +40,18 @@ suspend fun List<Folder>.decryptFolders(csEv1Keychain: CSEv1Keychain? = null): L
     }
 
 /**
+ * The bytes of an encrypted value. This app and the iPhone app write them in hexadecimal, but the
+ * iPhone app reads Base64 as well, so an entry saved like that has to open here too.
+ */
+internal fun String.decodeBinary(): ByteArray = try {
+    if (length % 2 == 0 && all { it in '0'..'9' || it in 'a'..'f' || it in 'A'..'F' }) hexToByteArray()
+    else Base64.UrlSafe.withPadding(Base64.PaddingOption.ABSENT)
+        .decode(trimEnd('=').replace('+', '-').replace('/', '_'))
+} catch (_: IllegalArgumentException) {
+    throw SodiumDecryptionException("Neither hexadecimal nor Base64")
+}
+
+/**
  * Decrypt and encrypted value using the provided key id from the keychain.
  *
  * @param cseKey The id of the key used to encrypt and decrypt the value.
@@ -50,7 +63,8 @@ fun String.decryptValue(cseKey: String, csEv1Keychain: CSEv1Keychain): String {
 
     val sodium = LazySodiumUtils.getSodium()
 
-    val value = sodium.sodiumHex2Bin(this)
+    val value = decodeBinary()
+    if (value.size < SecretBox.NONCEBYTES + SecretBox.MACBYTES) throw SodiumDecryptionException("Too short")
     val nonce = value.sliceArray(0 until SecretBox.NONCEBYTES)
     val cipher = value.sliceArray(SecretBox.NONCEBYTES until value.size)
     val decryptionKey = sodium.sodiumHex2Bin(csEv1Keychain.keys[cseKey]!!)

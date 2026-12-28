@@ -88,6 +88,9 @@ class EditableCustomField(type: String, label: String = "", value: String = "") 
     val label = TextFieldState(label)
     val value = TextFieldState(value)
 
+    /** The iPhone app can't change an entry while one of its fields has no name or no value. */
+    fun isValid() = label.text.isNotBlank() && (type == CustomField.TYPE_DATA || value.text.isNotBlank())
+
     fun toCustomField() = CustomField(label.text.toString(), type, value.text.toString())
 }
 
@@ -140,13 +143,13 @@ class EditablePasswordState(
     fun isValid(): Boolean = label.text.isNotBlank()
             && password.text.isNotBlank()
             && url.text.toString().isValidURL()
-            && customFields.none { it.label.text.isBlank() }
+            && customFields.all { it.isValid() }
 
     companion object {
         private val otpJson = Json { explicitNulls = false }
 
         private fun editableCustomFields(json: String): SnapshotStateList<EditableCustomField> =
-            (if (json.isBlank()) emptyList() else Json.decodeFromString<List<CustomField>>(json))
+            CustomField.listFrom(json)
                 .map { EditableCustomField(it.type, it.label, it.value) }
                 .toMutableStateList()
 
@@ -596,6 +599,7 @@ private enum class CustomFieldType(val value: String, val title: Int, val icon: 
 @Composable
 private fun CustomFieldEditor(field: EditableCustomField, showError: Boolean, onDelete: (() -> Unit)?) {
     val type = CustomFieldType.of(field.type)
+    val emptyError = stringResource(R.string.error_field_cannot_be_empty)
     var isTypeMenuExpanded by remember { mutableStateOf(false) }
     Row(
         verticalAlignment = Alignment.CenterVertically,
@@ -643,16 +647,17 @@ private fun CustomFieldEditor(field: EditableCustomField, showError: Boolean, on
             CardTextField(
                 state = field.label,
                 label = stringResource(R.string.password_folder_attr_label),
-                error = stringResource(R.string.error_field_cannot_be_empty)
-                    .takeIf { showError && field.label.text.isBlank() }
+                error = emptyError.takeIf { showError && field.label.text.isBlank() }
             )
             CardDivider()
+            val valueError = emptyError.takeIf { showError && field.value.text.isBlank() }
             if (type == CustomFieldType.Secret) {
-                CardSecretTextField(state = field.value, label = stringResource(type.title))
+                CardSecretTextField(state = field.value, label = stringResource(type.title), error = valueError)
             } else {
                 CardTextField(
                     state = field.value,
                     label = stringResource(type.title),
+                    error = valueError,
                     keyboardOptions = KeyboardOptions(
                         keyboardType = when (type) {
                             CustomFieldType.Email -> KeyboardType.Email

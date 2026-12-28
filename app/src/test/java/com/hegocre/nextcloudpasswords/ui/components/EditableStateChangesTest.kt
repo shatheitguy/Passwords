@@ -70,7 +70,7 @@ class EditableStateChangesTest {
     }
 
     @Test
-    fun customFieldNeedsAName() {
+    fun customFieldNeedsANameAndAValue() {
         val state = EditablePasswordState(null).apply {
             label.setTextAndPlaceCursorAtEnd("Nextcloud")
             password.setTextAndPlaceCursorAtEnd("secret")
@@ -79,6 +79,9 @@ class EditableStateChangesTest {
         assertFalse(state.isValid())
 
         state.customFields[0].label.setTextAndPlaceCursorAtEnd("PIN")
+        assertFalse(state.isValid())
+
+        state.customFields[0].value.setTextAndPlaceCursorAtEnd("1234")
         assertTrue(state.isValid())
     }
 

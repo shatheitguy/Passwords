@@ -1,14 +1,17 @@
 package com.hegocre.nextcloudpasswords.utils.crypto
 
+import android.util.Base64
 import com.goterl.lazysodium.interfaces.AEAD
 import com.hegocre.nextcloudpasswords.api.encryption.CSEv1Keychain
 import com.hegocre.nextcloudpasswords.api.encryption.PWDv1Challenge
 import com.hegocre.nextcloudpasswords.api.exceptions.PWDv1ChallengeMasterKeyNeededException
 import com.hegocre.nextcloudpasswords.api.exceptions.PWDv1ChallengePasswordException
+import com.hegocre.nextcloudpasswords.api.exceptions.SodiumDecryptionException
 import com.hegocre.nextcloudpasswords.utils.common.Error
 import com.hegocre.nextcloudpasswords.utils.common.Result
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Assert.fail
 import org.junit.Test
@@ -34,6 +37,23 @@ class SodiumTest {
 
     private val expectedSecret =
         "20416f7e3b54cb6c70c0bbbe8e53d40ea10fc68a751aa02375782681f613c705"
+
+    @Test
+    fun readsEncryptedValuesInHexadecimalAndBase64LikeTheIphoneApp() {
+        val keychain = CSEv1Keychain(mapOf("id" to "0f".repeat(32)), "id")
+        for (text in listOf("x", "Notes\nwith **lines** und Ümläute 家族", "a".repeat(4096))) {
+            val hexadecimal = text.encryptValue("id", keychain)
+            assertEquals(text, hexadecimal.decryptValue("id", keychain))
+            assertEquals(text, hexadecimal.uppercase().decryptValue("id", keychain))
+            val bytes = hexadecimal.hexToByteArray()
+            for (flags in listOf(Base64.NO_WRAP, Base64.NO_WRAP or Base64.URL_SAFE, Base64.NO_WRAP or Base64.NO_PADDING)) {
+                assertEquals(text, Base64.encodeToString(bytes, flags).decryptValue("id", keychain))
+            }
+        }
+        for (bad in listOf("00", "not encrypted!", "0f".repeat(60))) {
+            assertThrows(SodiumDecryptionException::class.java) { bad.decryptValue("id", keychain) }
+        }
+    }
 
     @Test
     fun testSodiumSolve() {

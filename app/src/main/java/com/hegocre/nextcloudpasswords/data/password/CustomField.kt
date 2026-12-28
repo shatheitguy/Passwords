@@ -1,6 +1,11 @@
 package com.hegocre.nextcloudpasswords.data.password
 
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 
 /**
  * Data class representing a custom field of a [Password].
@@ -30,5 +35,37 @@ data class CustomField(
         const val TYPE_URL = "url"
         const val TYPE_FILE = "file"
         const val TYPE_DATA = "data"
+
+        /**
+         * Reads the custom fields of a [Password] by the same rules as the iPhone app: fields without a
+         * label, type or value are left out instead of losing all of them, and the form that old servers
+         * used, an object with the labels as names, is still understood.
+         */
+        fun listFrom(json: String): List<CustomField> {
+            val fields = try {
+                Json.parseToJsonElement(json)
+            } catch (_: IllegalArgumentException) {
+                return emptyList()
+            }
+            return when (fields) {
+                is JsonArray -> fields.mapNotNull { it.toCustomField() }
+                is JsonObject -> fields.mapNotNull { (name, field) ->
+                    // Names of hidden fields started with an underscore
+                    if (name.startsWith("_")) field.toCustomField(name.drop(1), TYPE_DATA)
+                    else field.toCustomField(name)
+                }
+                else -> emptyList()
+            }
+        }
+
+        private fun JsonElement.toCustomField(label: String? = null, type: String? = null): CustomField? {
+            val field = this as? JsonObject ?: return null
+            fun string(key: String) = (field[key] as? JsonPrimitive)?.takeIf { it.isString }?.content
+            return CustomField(
+                label = label ?: string("label") ?: return null,
+                type = type ?: string("type") ?: return null,
+                value = string("value") ?: return null
+            )
+        }
     }
 }
