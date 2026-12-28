@@ -7,6 +7,8 @@ import com.hegocre.nextcloudpasswords.utils.common.Result
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 
 /**
@@ -19,11 +21,14 @@ class PasswordController private constructor(context: Context) {
     private val passwordDatabase = AppDatabase.getInstance(context)
     private val apiController = ApiController.getInstance(context)
 
+    // One at a time: a slow sync that ends after a newer one would bring back what was changed since
+    private val syncMutex = Mutex()
+
     /**
      * Sync the passwords obtained from the [ApiController] with the cached ones.
      *
      */
-    suspend fun syncPasswords() {
+    suspend fun syncPasswords() = syncMutex.withLock {
         withContext(Dispatchers.IO) {
             val result = apiController.listPasswords()
             val trashedResult = apiController.listTrashedPasswords()

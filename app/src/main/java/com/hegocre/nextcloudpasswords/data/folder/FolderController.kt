@@ -6,6 +6,8 @@ import com.hegocre.nextcloudpasswords.databases.AppDatabase
 import com.hegocre.nextcloudpasswords.utils.common.Result
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 
 /**
@@ -18,11 +20,14 @@ class FolderController private constructor(context: Context) {
     private val folderDatabase = AppDatabase.getInstance(context)
     private val apiController = ApiController.getInstance(context)
 
+    // One at a time: a slow sync that ends after a newer one would bring back what was changed since
+    private val syncMutex = Mutex()
+
     /**
      * Sync the folders obtained from the [ApiController] with the cached ones.
      *
      */
-    suspend fun syncFolders() {
+    suspend fun syncFolders() = syncMutex.withLock {
         withContext(Dispatchers.IO) {
             val result = apiController.listFolders()
             if (result is Result.Success) {
