@@ -5,14 +5,14 @@ body:
   - type: markdown
     attributes:
       value: |
-        Thank you for helping to make Nextcloud Passwords better by suggesting a feature.
+        Thank you for helping to make Passwords better by suggesting a feature.
 
   - type: checkboxes
     id: checklist
     attributes:
       label: "Checklist"
       options:
-        - label: "I have checked and there are *no existing issues* - [open](https://github.com/hegocre/NextcloudPasswords/issues) or [closed](https://github.com/hegocre/NextcloudPasswords/issues?q=is%3Aissue+is%3Aclosed) - which request the same feature."
+        - label: "I have checked and there are *no existing issues* - [open](https://github.com/shatheitguy/Passwords/issues) or [closed](https://github.com/shatheitguy/Passwords/issues?q=is%3Aissue+is%3Aclosed) - which request the same feature."
           required: true
         - label: "I have taken the time to fill in all the required details. I understand that the feature request will be dismissed otherwise."
           required: true

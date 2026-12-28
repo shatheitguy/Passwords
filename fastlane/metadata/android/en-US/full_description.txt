@@ -1,12 +1,14 @@
-This app connects to a Nextcloud server with Passwords App installed, and allows viewing and editing its content on a user-friendly UI. It also acts as an AutoFill service, making logging in on Android devices easier.
+A password manager that keeps your passwords where you choose:
+
+- On this phone: no server and no account needed. Your passwords are encrypted and stay on the phone, with automatic backups to an encrypted file.
+- On my server: synced through your own Nextcloud with its Passwords app, together with your other devices.
 
 Features:
-- Display user passwords and folders on a Material Design UI
-- Edit and create passwords, including custom fields, tags and one-time codes
-- Edit and create folders
-- Show site icons, with cache to minimize data usage (optional)
-- App lock screen with both passcode and biometric authentication
-- Autofill service (Android 8.0 or higher)
-- Privacy friendly: The app connects to your own Nextcloud server. Only when you tap "Check for updates" does it ask GitHub for the latest version
+- Fills in usernames, passwords and one-time codes in other apps and browsers (Android 8.0 or higher)
+- One-time codes, added by camera, from a picture or by hand
+- Notes, custom fields, folders, tags and favorites
+- Password generator
+- App lock with a passcode, fingerprint or face
+- No ads and no tracking. The app only connects to your own server, if you use one. Only when you tap "Check for updates" does it ask GitHub for the latest version
 
 This is a modified version of the open source app Nextcloud Passwords by hegocre, under the GNU GPL v3. It is not made or supported by Nextcloud or by the author of the original.

@@ -1,1 +1,1 @@
-View and edit the entries of the Passwords app on your Nextcloud
+Keep your passwords on your phone only, or synced through your own server

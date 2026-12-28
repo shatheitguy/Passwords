@@ -11,9 +11,9 @@ body:
     attributes:
       label: "Checklist"
       options:
-        - label: "I am able to reproduce the bug with the latest version [here](https://github.com/hegocre/NextcloudPasswords/releases/latest)."
+        - label: "I am able to reproduce the bug with the latest version [here](https://github.com/shatheitguy/Passwords/releases/latest)."
           required: true
-        - label: "I have checked and there are *no existing issues* - [open](https://github.com/hegocre/NextcloudPasswords/issues) or [closed](https://github.com/hegocre/NextcloudPasswords/issues?q=is%3Aissue+is%3Aclosed) - which report the same bug."
+        - label: "I have checked and there are *no existing issues* - [open](https://github.com/shatheitguy/Passwords/issues) or [closed](https://github.com/shatheitguy/Passwords/issues?q=is%3Aissue+is%3Aclosed) - which report the same bug."
           required: true
         - label: "I have taken the time to fill in all the required details. I understand that the bug report will be dismissed otherwise."
           required: true
@@ -24,7 +24,7 @@ body:
     id: app-version
     attributes:
       label: Affected version
-      description: "In which Nextcloud Passwords version did you encounter the bug?"
+      description: "In which version did you encounter the bug?"
       placeholder: "vx.x.x - Can be seen in the app from the 'About' section in the menu"
     validations:
       required: true

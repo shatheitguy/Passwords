@@ -1,1 +1,1 @@
-First version: screens like the iPhone app, tags, one-time codes shared with the iPhone app, and a check for updates in Settings
+First version: use it on this phone only, with automatic backups, or synced through your own server. Screens like the iPhone app, tags, one-time codes shared with the iPhone app, and a check for updates in Settings
