@@ -29,9 +29,8 @@ Enter the address of your server, log in once, and everything works together wit
 one-time codes, custom fields, folders, tags and favourites. A change on one device shows up on the others. If
 end-to-end encryption is turned on in the Passwords app, entries are encrypted before they leave the phone.
 
-On an iPhone, use the existing
-[iPhone app by Johannes Schliephake](https://github.com/johannes-schliephake/nextcloud-passwords-ios) with the same
-server. Both apps store entries in the same format, including one-time codes and tags.
+It also syncs with an iPhone through the same server. Entries, including one-time codes and tags, are stored in the
+format that Nextcloud Passwords apps on iPhone use.
 
 ### On this phone
 
