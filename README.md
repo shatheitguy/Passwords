@@ -6,6 +6,8 @@
 
 **An Android password manager that keeps your passwords where you choose.**
 
+Made by [shatheitguy](https://github.com/shatheitguy)
+
 [Two ways to use it](#two-ways-to-use-it) · [Features](#features) · [Security](#security) · [Build](#build) · [Licence](#licence)
 
 <img src="docs/images/start.webp" width="200" alt="First screen: on this phone, or on my server"> <img src="docs/images/list.webp" width="200" alt="List of passwords"> <img src="docs/images/details.webp" width="200" alt="An entry with a one-time code and notes"> <img src="docs/images/backup.webp" width="200" alt="Settings with automatic backup">
@@ -91,7 +93,7 @@ the pictures are still those of the original app, so don't publish with them.
 ## Based on Nextcloud Passwords
 
 This is a **modified version** of [Nextcloud Passwords](https://github.com/hegocre/NextcloudPasswords) 1.3.1,
-Copyright (C) Hèctor Godoy. It is not made or endorsed by the original author or by Nextcloud GmbH.
+Copyright (C) Hèctor Godoy. The changes are by [shatheitguy](https://github.com/shatheitguy). It is not made or endorsed by the original author or by Nextcloud GmbH.
 
 <details>
 <summary>Changes from the original (December 2026)</summary>
