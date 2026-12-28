@@ -5,7 +5,11 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
+import android.content.BroadcastReceiver
 import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
+import androidx.core.content.ContextCompat
 import com.hegocre.nextcloudpasswords.preferences.PreferencesManager
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Deferred
@@ -43,6 +47,19 @@ class AppLockHelper private constructor(context: Context) {
         get() = _retryAt.asStateFlow()
 
     private val passcodeMutex = Mutex()
+
+    init {
+        // For as long as the app runs, and not only while it is open. Otherwise it could be opened
+        // without the passcode when it was closed right before the screen was turned off.
+        ContextCompat.registerReceiver(
+            context.applicationContext,
+            object : BroadcastReceiver() {
+                override fun onReceive(context: Context, intent: Intent) = enableLock()
+            },
+            IntentFilter(Intent.ACTION_SCREEN_OFF),
+            ContextCompat.RECEIVER_NOT_EXPORTED
+        )
+    }
 
     /** Called with every added digit, so only entries as long as the passcode count as attempts. */
     fun checkPasscode(passcode: String): Deferred<Boolean> {

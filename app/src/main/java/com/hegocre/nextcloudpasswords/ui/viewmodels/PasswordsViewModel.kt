@@ -1,11 +1,6 @@
 package com.hegocre.nextcloudpasswords.ui.viewmodels
 
 import android.app.Application
-import android.content.BroadcastReceiver
-import android.content.Context
-import android.content.Intent
-import android.content.IntentFilter
-import android.os.Build
 import android.os.SystemClock
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.application
@@ -39,7 +34,6 @@ import com.hegocre.nextcloudpasswords.preferences.PreferencesManager
 import com.hegocre.nextcloudpasswords.utils.crypto.ListDecryptionState
 import com.hegocre.nextcloudpasswords.utils.network.OkHttpRequest
 import com.hegocre.nextcloudpasswords.utils.network.extractDomain
-import com.hegocre.nextcloudpasswords.utils.security.AppLockHelper
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
@@ -248,32 +242,7 @@ class PasswordsViewModel(application: Application) : AndroidViewModel(applicatio
     val visiblePassword
         get() = _visiblePassword.asStateFlow()
 
-    val screenOffReceiver: BroadcastReceiver
-
     init {
-        val screenLockFilter = IntentFilter().apply {
-            addAction(Intent.ACTION_SCREEN_OFF)
-        }
-        screenOffReceiver = object : BroadcastReceiver() {
-            override fun onReceive(context: Context?, intent: Intent?) {
-                if (context != null && intent != null) {
-                    val action = intent.action
-                    if (screenLockFilter.matchAction(action)) {
-                        AppLockHelper.getInstance(context).enableLock()
-                    }
-                }
-            }
-        }
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
-            application.registerReceiver(
-                screenOffReceiver,
-                screenLockFilter,
-                Context.RECEIVER_NOT_EXPORTED
-            )
-        } else {
-            application.registerReceiver(screenOffReceiver, screenLockFilter)
-        }
-
         openSession(masterPassword.value)
     }
 
@@ -630,12 +599,6 @@ class PasswordsViewModel(application: Application) : AndroidViewModel(applicatio
 
     fun onPause() {
         apiController.cancelForegroundKeepAlive()
-    }
-
-    override fun onCleared() {
-        try {
-            application.unregisterReceiver(screenOffReceiver)
-        } catch (_: IllegalArgumentException) { }
     }
 
     companion object {
