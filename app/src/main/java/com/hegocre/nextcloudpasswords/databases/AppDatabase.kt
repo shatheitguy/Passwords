@@ -55,7 +55,9 @@ abstract class AppDatabase : RoomDatabase() {
                         AppDatabase::class.java,
                         "password.db"
                     )
-                        .fallbackToDestructiveMigration(true)
+                        // Only version 1 has no migration. Never erase newer ones, because
+                        // without a server this is the only place where the entries are.
+                        .fallbackToDestructiveMigrationFrom(true, 1)
                         .build()
 
                     instance = tempInstance

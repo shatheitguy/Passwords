@@ -233,7 +233,8 @@ fun PasswordDetailsContent(
             password = foundPassword,
             onClose = onDismiss,
             isPage = isPage,
-            getFaviconServiceRequest = if (shouldShowIcon) passwordsViewModel::getFaviconServiceRequest else null,
+            getFaviconServiceRequest = if (shouldShowIcon && !passwordsViewModel.isLocal)
+                passwordsViewModel::getFaviconServiceRequest else null,
             passwordFolderPath = passwordFolderPath,
             tags = tags,
             onCreateTag = passwordsViewModel::createTag,
@@ -312,17 +313,7 @@ fun PasswordItemContent(
     val context = LocalContext.current
     val uriHandler = LocalUriHandler.current
 
-    val customFields = remember(password.customFields) {
-        try {
-            if (password.customFields.isNotBlank()) {
-                Json.decodeFromString<List<CustomField>>(password.customFields)
-            } else {
-                listOf()
-            }
-        } catch (_: Exception) {
-            listOf()
-        }
-    }
+    val customFields = remember(password.customFields) { CustomField.listFrom(password.customFields) }
 
     val canChange = onEditPassword != null && password.editable && !password.trashed
     val save: (UpdatedPassword) -> Unit = { updatedPassword ->

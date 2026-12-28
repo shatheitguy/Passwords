@@ -228,8 +228,10 @@ fun NCPNavHost(
         if (autofillData != null) NCPScreen.Passwords.name else loadedStartDestination
     }
 
-    val shouldShowIcon by PreferencesManager.getInstance(context).getShowIcons()
+    val showIcons by PreferencesManager.getInstance(context).getShowIcons()
         .collectAsState(initial = true, context = Dispatchers.IO)
+    // The icons of websites come from the server
+    val shouldShowIcon = showIcons && !passwordsViewModel.isLocal
     // As in the iPhone app, the shields only matter while looking for insecure passwords
     val orderBy by PreferencesManager.getInstance(context).getOrderBy()
         .collectAsState(initial = PreferencesManager.ORDER_BY_TITLE_ASCENDING, context = Dispatchers.IO)

@@ -9,6 +9,12 @@ interface FolderDatabaseDao {
     @Query("SELECT * FROM folders")
     fun fetchAllFolders(): Flow<List<Folder>>
 
+    @Query("SELECT * FROM folders")
+    suspend fun getFolders(): List<Folder>
+
+    @Query("SELECT * FROM folders WHERE id = :id")
+    suspend fun getFolder(id: String): Folder?
+
     @Query("SELECT id FROM folders")
     suspend fun fetchAllFoldersId(): List<String>
 

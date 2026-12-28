@@ -1,9 +1,11 @@
 package com.hegocre.nextcloudpasswords.ui.components
 
+import android.widget.Toast
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.material3.adaptive.currentWindowAdaptiveInfoV2
 import com.hegocre.nextcloudpasswords.data.folder.Folder
+import com.hegocre.nextcloudpasswords.data.local.AutoBackup
 import com.hegocre.nextcloudpasswords.ui.theme.groupedBackground
 import android.Manifest
 import android.os.Build
@@ -126,6 +128,12 @@ fun NextcloudPasswordsApp(
             else -> ""
         }
     )
+    LaunchedEffect(Unit) {
+        if (passwordsViewModel.isLocal && AutoBackup.getInstance(context).state.value?.hasFailed == true) {
+            Toast.makeText(context, R.string.error_auto_backup, Toast.LENGTH_LONG).show()
+        }
+    }
+
     LaunchedEffect(searchQueryState) {
         snapshotFlow { searchQueryState.text.toString() }
             .debounce { (if (it.isEmpty()) 0L else 150L).milliseconds }
@@ -245,9 +253,12 @@ fun NextcloudPasswordsApp(
                                             )
                                         } else if (autofillData == null) {
                                             AppMenuButton(
-                                                username = server.username,
-                                                serverAddress = server.url,
-                                                getAvatarServiceRequest = { passwordsViewModel.getAvatarServiceRequest() },
+                                                username = if (passwordsViewModel.isLocal)
+                                                    stringResource(R.string.start_phone_title) else server.username,
+                                                serverAddress = if (passwordsViewModel.isLocal)
+                                                    stringResource(R.string.local_no_server) else server.url,
+                                                getAvatarServiceRequest = if (passwordsViewModel.isLocal) null
+                                                else passwordsViewModel::getAvatarServiceRequest,
                                                 onTrashedPasswordsClick = {
                                                     navController.navigate(NCPScreen.TrashedPasswords.name)
                                                 },
@@ -266,7 +277,10 @@ fun NextcloudPasswordsApp(
                                         modifier = Modifier.clickable { (passwordsViewModel.sync()) }
                                     ) {
                                         Text(
-                                            text = stringResource(id = R.string.error_cannot_connect_to_server),
+                                            text = stringResource(
+                                                if (passwordsViewModel.isLocal) R.string.error_local_key
+                                                else R.string.error_cannot_connect_to_server
+                                            ),
                                             style = MaterialTheme.typography.bodySmall,
                                             textAlign = TextAlign.Center,
                                             modifier = Modifier
@@ -373,6 +387,7 @@ fun NextcloudPasswordsApp(
                         if (showLogOutDialog) {
                             LogOutDialog(
                                 onDismissRequest = { showLogOutDialog = false },
+                                isLocal = passwordsViewModel.isLocal,
                                 onConfirmButton = onLogOut
                             )
                         }

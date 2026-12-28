@@ -40,6 +40,8 @@ import androidx.compose.material.icons.filled.AccountCircle
 import androidx.compose.material.icons.filled.Clear
 import androidx.compose.material.icons.outlined.AccountCircle
 import androidx.compose.material.icons.outlined.Delete
+import androidx.compose.material.icons.outlined.DeleteForever
+import androidx.compose.material.icons.outlined.PhoneAndroid
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.Settings
@@ -271,7 +273,8 @@ fun SearchPillAppBar(
 fun AppMenuButton(
     username: String,
     serverAddress: String,
-    getAvatarServiceRequest: () -> Pair<String, Server>,
+    /** Null if there is no server, and the entries are only kept on this phone. */
+    getAvatarServiceRequest: (() -> Pair<String, Server>)?,
     onTrashedPasswordsClick: () -> Unit,
     onLogoutClick: () -> Unit,
     modifier: Modifier = Modifier
@@ -289,10 +292,14 @@ fun AppMenuButton(
             username = username,
             serverAddress = serverAddress,
             menuExpanded = menuExpanded,
+            isLocal = getAvatarServiceRequest == null,
             userAvatar = { size ->
-                val (url, server) = getAvatarServiceRequest()
-
-                RemoteIcon(
+                if (getAvatarServiceRequest == null) Icon(
+                    imageVector = Icons.Outlined.PhoneAndroid,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(size)
+                ) else getAvatarServiceRequest().let { (url, server) -> RemoteIcon(
                     url = url,
                     server = server,
                     placeholder = Icons.Outlined.AccountCircle,
@@ -300,7 +307,7 @@ fun AppMenuButton(
                     modifier = Modifier
                         .clip(CircleShape)
                         .size(size)
-                )
+                ) }
             },
             onDismissRequest = { menuExpanded = false },
             onTrashedPasswordsClick = onTrashedPasswordsClick,
@@ -345,9 +352,11 @@ fun PopupAppMenu(
     userAvatar: @Composable (Dp) -> Unit,
     onDismissRequest: () -> Unit,
     onTrashedPasswordsClick: () -> Unit,
-    onLogoutClick: () -> Unit
+    onLogoutClick: () -> Unit,
+    isLocal: Boolean = false
 ) {
     val context = LocalContext.current
+    val logOutText = stringResource(if (isLocal) R.string.action_delete_everything else R.string.action_log_out)
 
     val dismissSheet = Modifier
         .pointerInput(Unit) {
@@ -514,14 +523,15 @@ fun PopupAppMenu(
                             },
                             text = {
                                 Text(
-                                    text = stringResource(R.string.action_log_out),
+                                    text = logOutText,
                                     modifier = Modifier.padding(end = 16.dp)
                                 )
                             },
                             leadingIcon = {
                                 Icon(
-                                    imageVector = Icons.AutoMirrored.Outlined.Logout,
-                                    contentDescription = stringResource(id = R.string.action_log_out),
+                                    imageVector = if (isLocal) Icons.Outlined.DeleteForever
+                                    else Icons.AutoMirrored.Outlined.Logout,
+                                    contentDescription = logOutText,
                                     modifier = Modifier
                                         .padding(end = 8.dp)
                                         .padding(start = 16.dp)

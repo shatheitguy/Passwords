@@ -218,12 +218,14 @@ fun ConfirmationDialog(
 @Composable
 fun LogOutDialog(
     onDismissRequest: (() -> Unit)? = null,
+    /** Whether the entries are only kept on this phone, and are lost by logging out. */
+    isLocal: Boolean = false,
     onConfirmButton: () -> Unit
 ) {
     ConfirmationDialog(
-        title = stringResource(R.string.action_log_out),
-        text = stringResource(R.string.dialog_log_out_text),
-        confirmButtonText = stringResource(R.string.action_log_out),
+        title = stringResource(if (isLocal) R.string.action_delete_everything else R.string.action_log_out),
+        text = stringResource(if (isLocal) R.string.dialog_delete_everything_text else R.string.dialog_log_out_text),
+        confirmButtonText = stringResource(if (isLocal) R.string.action_delete else R.string.action_log_out),
         cancelButtonText = stringResource(id = android.R.string.cancel),
         onConfirmButton = onConfirmButton,
         onDismissRequest = onDismissRequest

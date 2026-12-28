@@ -9,6 +9,12 @@ interface PasswordDatabaseDao {
     @Query("SELECT * FROM passwords")
     fun fetchAllPasswords(): Flow<List<Password>>
 
+    @Query("SELECT * FROM passwords")
+    suspend fun getPasswords(): List<Password>
+
+    @Query("SELECT * FROM passwords WHERE id = :id")
+    suspend fun getPassword(id: String): Password?
+
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertPassword(password: Password)
 

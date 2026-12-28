@@ -12,6 +12,9 @@ interface TagDatabaseDao {
     @Query("SELECT * FROM tags")
     fun fetchAllTags(): Flow<List<Tag>>
 
+    @Query("SELECT * FROM tags")
+    suspend fun getTags(): List<Tag>
+
     @Insert
     suspend fun insertTags(tags: List<Tag>)
 

@@ -3,92 +3,25 @@ package com.hegocre.nextcloudpasswords
 import android.content.Intent
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
-import androidx.test.uiautomator.BySelector
 import androidx.test.uiautomator.StaleObjectException
-import androidx.test.uiautomator.Configurator
-import androidx.test.uiautomator.UiDevice
-import androidx.test.uiautomator.UiObject2
 import androidx.test.uiautomator.Until
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
-import org.junit.Assume.assumeTrue
-import org.junit.Before
 import org.junit.FixMethodOrder
 import org.junit.Test
 import org.junit.runners.MethodSorters
-import java.io.File
 import java.nio.ByteBuffer
 import javax.crypto.Mac
 import javax.crypto.spec.SecretKeySpec
 
 /** Needs the stand-in server and the form app in tools/e2e, see the README there. */
 @FixMethodOrder(MethodSorters.NAME_ASCENDING)
-class EndToEndTest {
+class EndToEndTest : WholeAppTest("e2e") {
     /** "12345678901234567890" in Base32, like the server has it. */
     private val secret = "GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ"
-    private val instrumentation = InstrumentationRegistry.getInstrumentation()
-    private val context = instrumentation.targetContext
-    private val device = UiDevice.getInstance(instrumentation)
-    /** Another build of the app can be tested as well, for example the signed release. */
-    private val app = InstrumentationRegistry.getArguments().getString("app") ?: context.packageName
-
-    @Before
-    fun setUp() {
-        assumeTrue(InstrumentationRegistry.getArguments().getString("e2e") == "true")
-        Configurator.getInstance().waitForIdleTimeout = 300
-        device.executeShellCommand("settings put secure autofill_service $app/com.hegocre.nextcloudpasswords.services.autofill.NCPAutofillService")
-    }
-
-    private fun find(selector: BySelector, timeout: Long = 90_000): UiObject2 =
-        device.wait(Until.findObject(selector), timeout) ?: run {
-            shot("failure")
-            // Also tells what was on the screen when pictures are blocked, as in the release
-            device.dumpWindowHierarchy(File(context.getExternalFilesDir(null), "failure.xml"))
-            throw AssertionError("Not shown: $selector")
-        }
-    private fun text(text: String) = find(By.text(text))
-    private fun tap(selector: BySelector) {
-        try {
-            find(selector).click()
-        } catch (_: StaleObjectException) {
-            // The screen changed since it was found, for example at the end of a sync
-            find(selector).click()
-        }
-    }
-    private fun tapText(text: String) = tap(By.text(text))
-    private fun tapDesc(desc: String) = tap(By.desc(desc))
-    private fun gone(text: String) = assertTrue("Still shown: $text", device.wait(Until.gone(By.text(text)), 60_000))
-    private fun shot(name: String) {
-        Thread.sleep(700)
-        device.takeScreenshot(File(context.getExternalFilesDir(null), "$name.png"))
-    }
-    private fun fields(count: Int): List<UiObject2> {
-        val end = System.currentTimeMillis() + 90_000
-        while (System.currentTimeMillis() < end) {
-            val found = device.findObjects(By.clazz("android.widget.EditText"))
-            if (found.size >= count) return found
-            Thread.sleep(300)
-        }
-        shot("failure"); throw AssertionError("No $count fields")
-    }
-
-    /** In short pieces, because Android drops keys that a slow emulator gets to after 10 seconds. */
-    private fun type(text: String) = text.chunked(4).forEach {
-        device.executeShellCommand("input text ${it.replace(" ", "%s")}")
-    }
     private val suggestion get() = find(By.text("Testbank - alice"))
-
-    private fun openApp() {
-        context.startActivity(context.packageManager.getLaunchIntentForPackage(app)!!
-            .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TASK or Intent.FLAG_ACTIVITY_NEW_TASK))
-    }
-    private fun openForm(kind: String) {
-        context.startActivity(Intent().setClassName("test.form", "test.form.Form").putExtra("kind", kind)
-            .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TASK or Intent.FLAG_ACTIVITY_NEW_TASK))
-        text("Form $kind")
-    }
 
     /** Calculated here on purpose, without the code of the app. */
     private fun codes(): List<String> {
@@ -105,8 +38,9 @@ class EndToEndTest {
     @Test
     fun t01_login() {
         openApp()
+        tapText("On my server"); text("Connect to your server"); shot("01-server")
         fields(1)[0].text = "https://10.0.2.2:8443"
-        tapText("Login")
+        tapText("Continue")
         tapText("OK")
         val grant = By.textContains("Grant access")
         find(grant, 300_000).click()
@@ -171,8 +105,7 @@ class EndToEndTest {
         text("Testbank")
         tapDesc("Create"); tapText("Password")
         text("Service"); shot("04-new")
-        val (label, url, username, password) = fields(4)
-        label.text = "Webshop"; url.text = "shop.example"; username.text = "carol"; password.text = "pw-1"
+        fill("Webshop", "shop.example", "carol", "pw-1")
         tapDesc("Generate password"); shot("04-generate")
         tapText("OK"); gone("Include numbers")
         Thread.sleep(3000)
@@ -180,14 +113,16 @@ class EndToEndTest {
         tapText("Add Manually"); tapText("Secret"); type(secret)
         tapDesc(context.getString(R.string.text_input_show_secret_toggle)); text(secret); shot("04-code")
         tapText("OK"); text("Configured"); shot("04-filled")
-        device.swipe(360, 1200, 360, 500, 40); tapText("Add Custom Field"); shot("04-custom-field")
-        device.findObjects(By.text("Name")).maxBy { it.visibleBounds.top }.click(); type("PIN")
+        // A tap while the page is still moving only stops it
+        device.swipe(360, 1200, 360, 500, 40); Thread.sleep(1500)
+        tapText("Add Custom Field"); find(By.text("Name")); shot("04-custom-field")
+        tapLowestText("Name"); type("PIN"); tapLowestText("Text"); type("4321")
         repeat(3) { device.swipe(360, 700, 360, 300, 20) }
         tapText("Add Tags"); tapText("Create Tag"); type("Shopping"); tapDesc("Create Tag")
         find(By.checked(true).hasDescendant(By.text("Shopping"))); tapText("Family"); shot("04-tags")
         tapText("OK"); gone("Edit Tags"); text("Shopping"); shot("04-filled-end")
         tapDesc("Save"); gone("Root Folder")
-        tapText("Webshop"); text("Shopping"); text("Family"); text("PIN")
+        tapText("Webshop"); text("Shopping"); text("Family"); text("PIN"); text("4321")
         val shown = find(By.text(java.util.regex.Pattern.compile("\\d{3} \\d{3}"))).text.replace(" ", "")
         assertTrue("$shown not in ${codes()}", shown in codes())
         shot("04-saved")
@@ -199,11 +134,11 @@ class EndToEndTest {
         text("Webshop").longClick(); text("Copy password"); shot("05-menu")
         tapText("Favorite"); find(By.desc("Favorite").hasParent(By.hasDescendant(By.text("Webshop"))))
         text("Webshop").longClick(); tapText("Edit"); text("Service"); shot("05-edit")
-        fields(4)[0].text = "Webshop 2"; tapDesc("Save"); text("Webshop 2")
+        fields(4)[0].text = "Webshop 2"; tapDesc("Save"); gone("Service"); text("Webshop 2")
         text("Webshop 2").longClick(); tapText("Delete"); shot("05-delete")
         find(By.textStartsWith("This element will be deleted"))
         // The title of the dialog has the same text as its button
-        device.findObjects(By.text("Delete")).maxBy { it.visibleBounds.top }.click()
+        tapLowestText("Delete")
         gone("Webshop 2")
     }
 
@@ -264,6 +199,6 @@ class EndToEndTest {
         text("Testbank"); tapDesc("Settings"); shot("11-menu")
         tapText("Settings"); text("General"); shot("11-settings")
         repeat(3) { device.swipe(360, 1300, 360, 300, 20) }
-        text("Check for updates"); text("Not set up in this build"); shot("11-settings-end")
+        text("Check for updates"); find(By.textStartsWith("Installed version")); shot("11-settings-end")
     }
 }

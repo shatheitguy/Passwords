@@ -2,6 +2,9 @@ package com.hegocre.nextcloudpasswords.data.user
 
 import android.content.Context
 import com.hegocre.nextcloudpasswords.api.Server
+import com.hegocre.nextcloudpasswords.api.encryption.CSEv1Keychain
+import com.hegocre.nextcloudpasswords.data.local.AutoBackup
+import com.hegocre.nextcloudpasswords.data.local.LocalVaultKey
 import com.hegocre.nextcloudpasswords.databases.AppDatabase
 import com.hegocre.nextcloudpasswords.preferences.PreferencesManager
 import kotlinx.coroutines.Dispatchers
@@ -17,9 +20,15 @@ class UserController private constructor(context: Context) {
     private val _preferencesManager = PreferencesManager.getInstance(context)
     private val passwordDatabase = AppDatabase.getInstance(context)
     private val folderDatabase = AppDatabase.getInstance(context)
+    private val localVaultKey = LocalVaultKey(context)
+    private val autoBackup = AutoBackup.getInstance(context)
+
+    /** Whether the entries are only kept on this phone, without any server. */
+    val isLocal: Boolean
+        get() = localVaultKey.exists
 
     val isLoggedIn: Boolean
-        get() = with(_preferencesManager) {
+        get() = isLocal || with(_preferencesManager) {
             getLoggedInServer() != null &&
                     getLoggedInUser() != null &&
                     getLoggedInPassword() != null
@@ -40,28 +49,43 @@ class UserController private constructor(context: Context) {
         }
     }
 
+    /** Starts keeping the entries on this phone only, with an empty list. */
+    suspend fun startLocal() {
+        check(!isLoggedIn) { "Already in use" }
+        deleteEntries()
+        localVaultKey.create()
+    }
+
+    /** The key of the entries on this phone, see [LocalVaultKey.load]. */
+    fun getLocalKeychain(): CSEv1Keychain = localVaultKey.load()
+
     /**
      * Method to delete the server credentials from the storage, as well as clearing the saved master
-     * password and keychain if present.
-     *
+     * password and keychain if present. Entries that are only kept on this phone are lost, but not
+     * their backups.
      */
     suspend fun logOut() {
-        withContext(Dispatchers.IO) {
-            passwordDatabase.passwordDao.deleteDatabase()
-            folderDatabase.folderDao.deleteDatabase()
-            folderDatabase.tagDao.deleteDatabase()
-        }
+        deleteEntries()
         _preferencesManager.clear()
+        if (isLocal) localVaultKey.delete()
+        autoBackup.disable()
+    }
+
+    private suspend fun deleteEntries() = withContext(Dispatchers.IO) {
+        passwordDatabase.passwordDao.deleteDatabase()
+        folderDatabase.folderDao.deleteDatabase()
+        folderDatabase.tagDao.deleteDatabase()
     }
 
     /**
      * Returns the current logged in server stored on the device.
      *
-     * @return The [Server] with the current URL and credentials.
+     * @return The [Server] with the current URL and credentials, all of them empty if [isLocal].
      * @throws UserException If there are no credentials stored.
      */
     @Throws(UserException::class)
     fun getServer(): Server {
+        if (isLocal) return Server("", "", "")
         return with(_preferencesManager) {
             val url = getLoggedInServer() ?: throw UserException("Not logged in")
             val username = getLoggedInUser() ?: throw UserException("Not logged in")

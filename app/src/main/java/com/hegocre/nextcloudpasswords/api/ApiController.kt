@@ -9,6 +9,9 @@ import com.hegocre.nextcloudpasswords.data.folder.DeletedFolder
 import com.hegocre.nextcloudpasswords.data.folder.Folder
 import com.hegocre.nextcloudpasswords.data.folder.NewFolder
 import com.hegocre.nextcloudpasswords.data.folder.UpdatedFolder
+import com.hegocre.nextcloudpasswords.data.local.AutoBackup
+import com.hegocre.nextcloudpasswords.data.local.LocalPasswordGenerator
+import com.hegocre.nextcloudpasswords.data.local.LocalVault
 import com.hegocre.nextcloudpasswords.data.password.DeletedPassword
 import com.hegocre.nextcloudpasswords.data.password.NewPassword
 import com.hegocre.nextcloudpasswords.data.password.Password
@@ -16,6 +19,7 @@ import com.hegocre.nextcloudpasswords.data.password.UpdatedPassword
 import com.hegocre.nextcloudpasswords.data.tag.NewTag
 import com.hegocre.nextcloudpasswords.data.tag.Tag
 import com.hegocre.nextcloudpasswords.data.user.UserController
+import com.hegocre.nextcloudpasswords.databases.AppDatabase
 import com.hegocre.nextcloudpasswords.preferences.PreferencesManager
 import com.hegocre.nextcloudpasswords.utils.common.Error
 import com.hegocre.nextcloudpasswords.utils.common.Result
@@ -25,6 +29,7 @@ import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -39,9 +44,15 @@ import kotlinx.coroutines.withContext
  * @param context Context of the application.
  */
 class ApiController private constructor(context: Context) {
-    private val server = UserController.getInstance(context).getServer()
+    private val userController = UserController.getInstance(context)
+    private val server = userController.getServer()
 
     private val preferencesManager = PreferencesManager.getInstance(context)
+
+    /** Used in place of the server if the entries are only kept on this phone, or else null. */
+    val localVault: LocalVault? =
+        if (userController.isLocal) LocalVault(AppDatabase.getInstance(context)) { csEv1Keychain.value }
+        else null
 
     private val passwordsApi = PasswordsApi.getInstance(server)
     private val foldersApi = FoldersApi.getInstance(server)
@@ -60,7 +71,7 @@ class ApiController private constructor(context: Context) {
         get() = _csEv1Keychain.asStateFlow()
 
     val serverSettings = MutableStateFlow(
-        preferencesManager.getServerSettings()
+        if (localVault != null) LocalVault.SETTINGS else preferencesManager.getServerSettings()
     )
 
     private val _sessionOpen = MutableStateFlow(false)
@@ -68,6 +79,33 @@ class ApiController private constructor(context: Context) {
         get() = _sessionOpen.asStateFlow()
 
     init {
+        if (localVault != null) {
+            loadLocalKeychain()
+            backUpChanges(context)
+        } else initServer()
+    }
+
+    /** Also notices changes that are made by the autofill service or by restoring a backup. */
+    private fun backUpChanges(context: Context) {
+        val autoBackup = AutoBackup.getInstance(context)
+        CoroutineScope(SupervisorJob() + Dispatchers.Default).launch {
+            AppDatabase.getInstance(context).invalidationTracker
+                .createFlow("passwords", "folders", "tags", emitInitialState = false)
+                .collect { autoBackup.schedule() }
+        }
+    }
+
+    /** Whether the entries on this phone can be decrypted. */
+    private fun loadLocalKeychain(): Boolean {
+        if (_csEv1Keychain.value == null) try {
+            _csEv1Keychain.value = userController.getLocalKeychain()
+        } catch (e: Exception) {
+            Log.e("API Controller", "Could not load the key of this phone", e)
+        }
+        return _csEv1Keychain.value != null
+    }
+
+    private fun initServer() {
         decryptCSEv1Keychain(
             preferencesManager.getCSEv1Keychain(),
             preferencesManager.getMasterPassword()
@@ -125,6 +163,11 @@ class ApiController private constructor(context: Context) {
         OkHttpRequest.Companion.LocalNetworkAccessPermissionRequiredException::class
     )
     suspend fun openSession(masterPassword: String?): Boolean = withContext(Dispatchers.Default) {
+        if (localVault != null) {
+            _sessionOpen.value = loadLocalKeychain()
+            return@withContext _sessionOpen.value
+        }
+
         val effectiveMasterPassword = masterPassword ?: lastSuccessfulMasterPassword
 
         decryptCSEv1Keychain(
@@ -226,6 +269,9 @@ class ApiController private constructor(context: Context) {
     private suspend fun <T> executeWithSessionRetry(
         block: suspend (sessionCode: String?) -> Result<T>
     ): Result<T> {
+        // There is nobody to ask, the lists are already in the database
+        if (localVault != null) return Result.Error(Error.API_NO_SESSION)
+
         if (!_sessionOpen.value) {
             val reopened = openSession(lastSuccessfulMasterPassword)
             if (!reopened) return Result.Error(Error.API_NO_SESSION)
@@ -381,6 +427,7 @@ class ApiController private constructor(context: Context) {
 
     /** Creates a new tag via the [TagsApi] class. Returns its id, or null if there was an error. */
     suspend fun createTag(newTag: NewTag): String? {
+        localVault?.let { return it.createTag(newTag) }
         val result = executeWithSessionRetry { code ->
             tagsApi.create(newTag, code)
         }
@@ -395,6 +442,7 @@ class ApiController private constructor(context: Context) {
      * @return A boolean stating whether the password was successfully created.
      */
     suspend fun createPassword(newPassword: NewPassword): Boolean {
+        localVault?.let { return it.createPassword(newPassword) }
         val result = executeWithSessionRetry { code ->
             passwordsApi.create(newPassword, code)
         }
@@ -409,6 +457,7 @@ class ApiController private constructor(context: Context) {
      * @return A boolean stating whether the password was successfully updated.
      */
     suspend fun updatePassword(updatedPassword: UpdatedPassword): Boolean {
+        localVault?.let { return it.updatePassword(updatedPassword) }
         val result = executeWithSessionRetry { code ->
             passwordsApi.update(updatedPassword, code)
         }
@@ -424,6 +473,7 @@ class ApiController private constructor(context: Context) {
      * @return A boolean stating whether the password was successfully deleted.
      */
     suspend fun deletePassword(deletedPassword: DeletedPassword): Boolean {
+        localVault?.let { return it.deletePassword(deletedPassword) }
         val result = executeWithSessionRetry { code ->
             passwordsApi.delete(deletedPassword, code)
         }
@@ -438,6 +488,7 @@ class ApiController private constructor(context: Context) {
      * @return A boolean stating whether the password was successfully restored.
      */
     suspend fun restorePassword(deletedPassword: DeletedPassword): Boolean {
+        localVault?.let { return it.restorePassword(deletedPassword) }
         val result = executeWithSessionRetry { code ->
             passwordsApi.restore(deletedPassword, code)
         }
@@ -455,6 +506,9 @@ class ApiController private constructor(context: Context) {
         includeDigits: Boolean,
         includeSymbols: Boolean
     ): String? {
+        if (localVault != null) {
+            return LocalPasswordGenerator.generate(strength, includeDigits, includeSymbols)
+        }
         val result = executeWithSessionRetry { code ->
             serviceApi.password(strength, includeDigits, includeSymbols, code)
         }
@@ -469,6 +523,7 @@ class ApiController private constructor(context: Context) {
      * @return A boolean stating whether the folder was successfully created.
      */
     suspend fun createFolder(newFolder: NewFolder): Boolean {
+        localVault?.let { return it.createFolder(newFolder) }
         val result = executeWithSessionRetry { code ->
             foldersApi.create(newFolder, code)
         }
@@ -483,6 +538,7 @@ class ApiController private constructor(context: Context) {
      * @return A boolean stating whether the folder was successfully updated.
      */
     suspend fun updateFolder(updatedFolder: UpdatedFolder): Boolean {
+        localVault?.let { return it.updateFolder(updatedFolder) }
         val result = executeWithSessionRetry { code ->
             foldersApi.update(updatedFolder, code)
         }
@@ -497,6 +553,7 @@ class ApiController private constructor(context: Context) {
      * @return A boolean stating whether the folder was successfully deleted.
      */
     suspend fun deleteFolder(deletedFolder: DeletedFolder): Boolean {
+        localVault?.let { return it.deleteFolder(deletedFolder) }
         val result = executeWithSessionRetry { code ->
             foldersApi.delete(deletedFolder, code)
         }

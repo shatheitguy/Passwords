@@ -1,12 +1,16 @@
 package com.hegocre.nextcloudpasswords.ui.components
 
 import android.content.Intent
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.text.AnnotatedString
 import androidx.test.platform.app.InstrumentationRegistry
 import com.hegocre.nextcloudpasswords.R
 import com.hegocre.nextcloudpasswords.ui.theme.NextcloudPasswordsTheme
@@ -40,23 +44,34 @@ class LoginViewTest {
     }
 
     private fun captionText(): String =
-        "${context.getString(R.string.example)}: https://cloud.example.com/"
+        "${context.getString(R.string.example)}: cloud.example.com"
 
     private fun clickLogin() {
-        composeTestRule.onNodeWithText(context.getString(R.string.action_login))
+        composeTestRule.onNodeWithText(context.getString(R.string.action_continue))
             .performClick()
     }
 
     @Test
-    fun showsServerUrlFieldCaptionAndVersion() {
+    fun showsServerAddressFieldAndCaption() {
         setLoginView()
 
-        composeTestRule.onNodeWithText(context.getString(R.string.login_server_url))
+        composeTestRule.onNodeWithText(context.getString(R.string.server_address))
             .assertIsDisplayed()
         composeTestRule.onNodeWithText(captionText()).assertIsDisplayed()
-        composeTestRule.onNodeWithText(
-            "v${context.getString(R.string.version_name)} (${context.getString(R.string.version_code)})"
-        ).assertIsDisplayed()
+    }
+
+    @Test
+    fun pastedHttpsIsNotShownTwice() {
+        setLoginView()
+
+        composeTestRule.onNode(hasSetTextAction()).performTextInput(" https://cloud.example.com/nextcloud")
+
+        composeTestRule.onNode(hasSetTextAction())
+            .assert(
+                SemanticsMatcher.expectValue(
+                    SemanticsProperties.EditableText, AnnotatedString("cloud.example.com/nextcloud")
+                )
+            )
     }
 
     @Test

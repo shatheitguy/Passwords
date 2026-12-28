@@ -1,6 +1,5 @@
 package com.hegocre.nextcloudpasswords.ui.components
 
-import androidx.compose.foundation.layout.size
 import android.Manifest
 import android.annotation.SuppressLint
 import android.app.Activity
@@ -13,37 +12,43 @@ import android.security.KeyChain
 import android.util.LruCache
 import android.view.View
 import android.view.ViewGroup
+import android.webkit.ClientCertRequest
 import android.webkit.SslErrorHandler
 import android.webkit.WebChromeClient
 import android.webkit.WebResourceRequest
+import android.webkit.WebResourceResponse
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.Image
+import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
-import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsBottomHeight
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.InputTransformation
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.rememberTextFieldState
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
-import androidx.compose.material3.Card
+import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
-import androidx.compose.material3.LocalContentColor
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
@@ -57,31 +62,31 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
-import com.hegocre.nextcloudpasswords.R
-import com.hegocre.nextcloudpasswords.ui.theme.NextcloudPasswordsTheme
-import com.hegocre.nextcloudpasswords.preferences.PreferencesManager
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
-import android.webkit.ClientCertRequest
-import android.webkit.WebResourceResponse
-import androidx.compose.foundation.text.input.TextFieldState
-import androidx.compose.foundation.text.input.rememberTextFieldState
-import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.core.content.ContextCompat
-import com.hegocre.nextcloudpasswords.utils.network.isDeviceLocalAddress
+import com.hegocre.nextcloudpasswords.R
+import com.hegocre.nextcloudpasswords.preferences.PreferencesManager
+import com.hegocre.nextcloudpasswords.ui.theme.NextcloudPasswordsTheme
+import com.hegocre.nextcloudpasswords.ui.theme.groupedBackground
+import com.hegocre.nextcloudpasswords.ui.theme.groupedCard
 import com.hegocre.nextcloudpasswords.utils.network.OkHttpRequest
+import com.hegocre.nextcloudpasswords.utils.network.isDeviceLocalAddress
 import java.io.ByteArrayInputStream
 import java.net.InetAddress
 import java.net.UnknownHostException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
+
+private enum class LoginPage { Start, Server, Phone }
 
 @Composable
 fun NCPLoginScreen(
@@ -89,41 +94,49 @@ fun NCPLoginScreen(
     onLoginSuccess: () -> Unit,
     onLoginFailed: () -> Unit
 ) {
+    var page by rememberSaveable { mutableStateOf(LoginPage.Start) }
+
     NextcloudPasswordsTheme {
-        Scaffold(
-            topBar = {
-                Spacer(
-                    modifier = Modifier
-                        .statusBarsPadding()
-                        .fillMaxWidth()
+        Scaffold(containerColor = MaterialTheme.colorScheme.groupedBackground) { innerPadding ->
+            val modifier = Modifier
+                .padding(innerPadding)
+                .consumeWindowInsets(innerPadding)
+            BackHandler(enabled = page != LoginPage.Start) { page = LoginPage.Start }
+            when (page) {
+                LoginPage.Start -> StartView(
+                    onUsePhone = { page = LoginPage.Phone },
+                    onUseServer = { page = LoginPage.Server },
+                    modifier = modifier
                 )
-            },
-            bottomBar = {
-                Spacer(
-                    modifier = Modifier
-                        .statusBarsPadding()
-                        .fillMaxWidth()
+
+                LoginPage.Server -> LoginView(
+                    loginIntent = loginIntent,
+                    onLoginSuccess = onLoginSuccess,
+                    onLoginFailed = onLoginFailed,
+                    onBack = { page = LoginPage.Start },
+                    onUsePhone = { page = LoginPage.Phone },
+                    modifier = modifier
+                )
+
+                LoginPage.Phone -> LocalSetupView(
+                    onBack = { page = LoginPage.Start },
+                    onFinished = onLoginSuccess,
+                    modifier = modifier
                 )
             }
-        ) { innerPadding ->
-            LoginView(
-                modifier = Modifier
-                    .padding(innerPadding)
-                    .fillMaxSize(),
-                loginIntent = loginIntent,
-                onLoginSuccess = onLoginSuccess,
-                onLoginFailed = onLoginFailed
-            )
         }
     }
 }
 
+/** Asks for the address of the server, and opens its login page. */
 @Composable
 fun LoginView(
-    modifier: Modifier = Modifier,
     loginIntent: Intent,
     onLoginSuccess: () -> Unit,
-    onLoginFailed: () -> Unit
+    onLoginFailed: () -> Unit,
+    modifier: Modifier = Modifier,
+    onBack: () -> Unit = {},
+    onUsePhone: () -> Unit = {}
 ) {
     val launchLoginWebView =
         rememberLauncherForActivityResult(contract = ActivityResultContracts.StartActivityForResult()) { result ->
@@ -138,98 +151,94 @@ fun LoginView(
             }
         }
 
-    //val (urlText, setUrlText) = rememberSaveable { mutableStateOf("") }
-    val urlState = rememberTextFieldState()
-    var errorText by rememberSaveable { mutableStateOf("") }
-    val errorMessages = listOf(
-        stringResource(R.string.error_url_cannot_be_empty),
-        stringResource(R.string.error_url_must_start_https)
-    )
-
-    Box(
-        modifier = modifier.fillMaxSize(),
-        contentAlignment = Alignment.Center
-    ) {
-        Column(
-            horizontalAlignment = Alignment.CenterHorizontally,
-            modifier = Modifier.verticalScroll(rememberScrollState())
-        ) {
-            LoginCard(
-                urlFieldState = urlState,
-                errorText = errorText,
-                onLoginButtonClick = {
-                    when {
-                        urlState.text.isBlank() -> {
-                            errorText = errorMessages[0]
-                        }
-
-                        urlState.text.startsWith("http://") -> {
-                            errorText = errorMessages[1]
-                        }
-
-                        else -> {
-                            errorText = ""
-
-                            if (!urlState.text.startsWith("https://"))
-                                urlState.setTextAndPlaceCursorAtEnd(String.format("https://%s", urlState.text.toString()))
-
-                            loginIntent.putExtra(
-                                "login_url",
-                                if (urlState.text.startsWith("https://"))
-                                    urlState.text.toString() else "https://${urlState.text}"
-                            )
-                            launchLoginWebView.launch(loginIntent)
-                        }
-                    }
-                }
-            )
-
-            Text(
-                text = "v${stringResource(id = R.string.version_name)} (${stringResource(id = R.string.version_code)})",
-                fontSize = 12.sp,
-                color = LocalContentColor.current.copy(alpha = 0.7f),
-                modifier = Modifier.padding(top = 4.dp)
-            )
+    val addressState = rememberTextFieldState()
+    var error by rememberSaveable { mutableStateOf<Int?>(null) }
+    val onContinue = {
+        val address = addressState.text.trim().toString()
+        error = serverAddressError(address)
+        if (error == null) {
+            loginIntent.putExtra("login_url", HTTPS + address)
+            launchLoginWebView.launch(loginIntent)
         }
-
     }
-}
 
-@Composable
-fun LoginCard(
-    urlFieldState: TextFieldState,
-    errorText: String,
-    onLoginButtonClick: () -> Unit
-) {
-    Card {
-        Column(
-            modifier = Modifier
-                .padding(all = 20.dp)
+    SetupPage(
+        title = stringResource(R.string.server_title),
+        subtitle = stringResource(R.string.server_subtitle),
+        onBack = onBack,
+        modifier = modifier,
+        actions = {
+            SetupButton(text = stringResource(R.string.action_continue), onClick = onContinue)
+            TextButton(onClick = onUsePhone) { Text(stringResource(R.string.server_use_phone)) }
+        }
+    ) {
+        Surface(
+            shape = RoundedCornerShape(24.dp),
+            color = MaterialTheme.colorScheme.groupedCard,
+            contentColor = MaterialTheme.colorScheme.onSurface
         ) {
-            AppLogo(
-                modifier = Modifier
-                    .size(76.dp)
-                    .align(Alignment.CenterHorizontally)
-            )
-
-            OutlinedTextFieldWithCaption(
-                state = urlFieldState,
-                modifier = Modifier
-                    .padding(vertical = 8.dp),
-                label = stringResource(id = R.string.login_server_url),
-                captionText = "${stringResource(R.string.example)}: https://cloud.example.com/",
-                errorText = errorText,
-                onDone = onLoginButtonClick,
-            )
-
-            Button(
-                modifier = Modifier.align(Alignment.End),
-                onClick = onLoginButtonClick
-            ) {
-                Text(text = stringResource(R.string.action_login))
+            Column(modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 16.dp, bottom = 20.dp)) {
+                OutlinedTextField(
+                    state = addressState,
+                    label = { Text(stringResource(R.string.server_address)) },
+                    prefix = { Text(HTTPS, color = MaterialTheme.colorScheme.onSurfaceVariant) },
+                    supportingText = {
+                        Text(
+                            error?.let { stringResource(it) }
+                                ?: "${stringResource(R.string.example)}: cloud.example.com"
+                        )
+                    },
+                    isError = error != null,
+                    inputTransformation = WithoutHttps,
+                    lineLimits = TextFieldLineLimits.SingleLine,
+                    keyboardOptions = KeyboardOptions(
+                        autoCorrectEnabled = false,
+                        keyboardType = KeyboardType.Uri,
+                        imeAction = ImeAction.Go
+                    ),
+                    onKeyboardAction = { onContinue() },
+                    shape = RoundedCornerShape(16.dp),
+                    modifier = Modifier.fillMaxWidth()
+                )
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.padding(top = 16.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Outlined.Lock,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.padding(end = 12.dp).size(20.dp)
+                    )
+                    Text(
+                        text = stringResource(R.string.server_secure),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
             }
         }
     }
+}
+
+private const val HTTPS = "https://"
+
+/** The field shows this part already, so it is taken away from addresses that are pasted with it. */
+private val WithoutHttps = InputTransformation {
+    if (asCharSequence().trimStart().startsWith(HTTPS, ignoreCase = true)) {
+        replace(0, asCharSequence().indexOf(HTTPS, ignoreCase = true) + HTTPS.length, "")
+    }
+}
+
+/** What is wrong with the address of a server, given without https://, or null if nothing is. */
+@StringRes
+fun serverAddressError(address: String): Int? = when {
+    address.isBlank() -> R.string.error_url_cannot_be_empty
+    address.startsWith("http://", ignoreCase = true) -> R.string.error_url_must_start_https
+    // Would be read as a server with the name "htps" or "ftp"
+    "://" in address -> R.string.error_enter_valid_url
+    (HTTPS + address).toHttpUrlOrNull() == null -> R.string.error_enter_valid_url
+    else -> null
 }
 
 @SuppressLint("SetJavaScriptEnabled")
@@ -534,11 +543,11 @@ fun NCPWebLoginScreen(
     }
 }
 
-@Preview(name = "Login card")
+@Preview
 @Composable
-fun PreviewCard() {
+private fun LoginViewPreview() {
     NextcloudPasswordsTheme {
-        LoginCard(rememberTextFieldState(), "") {}
+        LoginView(loginIntent = Intent(), onLoginSuccess = {}, onLoginFailed = {})
     }
 }
 

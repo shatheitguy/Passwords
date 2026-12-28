@@ -237,4 +237,65 @@
     <string name="password_attr_hash">Hash</string>
     <string name="state_expanded">Expanded</string>
     <string name="state_collapsed">Collapsed</string>
+    <!-- First screens -->
+    <string name="start_title">Welcome to %1$s</string>
+    <string name="start_subtitle">Where do you want to keep your passwords?</string>
+    <string name="start_phone_title">On this phone</string>
+    <string name="start_phone_subtitle">No server or account needed</string>
+    <string name="start_server_title">On my server</string>
+    <string name="start_server_subtitle">Synced with your other devices</string>
+    <string name="action_continue">Continue</string>
+    <string name="server_title">Connect to your server</string>
+    <string name="server_subtitle">Enter the address you use to open Nextcloud.</string>
+    <string name="server_address">Server address</string>
+    <string name="server_secure">Uses a secure connection</string>
+    <string name="server_use_phone">No server? Use this phone</string>
+
+    <!-- Passwords that are only kept on this phone -->
+    <string name="local_setup_subtitle">Your passwords stay here and nowhere else.</string>
+    <string name="local_setup_encrypted">Encrypted on this phone</string>
+    <string name="local_setup_lock">Opens with a passcode</string>
+    <string name="local_setup_lock_biometric">Opens with a passcode or fingerprint</string>
+    <string name="local_setup_no_server">Not sent to any server</string>
+    <string name="local_setup_warning">If you lose this phone or delete the app, these passwords are lost too. Turn on automatic backup in Settings to be safe.</string>
+    <string name="local_setup_create_passcode">Create a passcode</string>
+    <string name="local_setup_restore">Restore a backup</string>
+    <string name="local_setup_use_biometric">Turn on</string>
+    <string name="local_setup_not_now">Not now</string>
+    <string name="local_no_server">Not connected to a server</string>
+    <string name="error_local_setup">Could not set up the app. Try again</string>
+    <string name="error_local_key">Could not open the passwords on this phone. Tap to retry.</string>
+    <string name="action_delete_everything">Delete all passwords</string>
+    <string name="dialog_delete_everything_text">All passwords on this phone will be deleted, and the app starts over. This can\'t be undone. Save a backup first if you may need them again.</string>
+
+    <!-- Backup -->
+    <string name="preferences_category_backup">Backup</string>
+    <string name="backup_save_title">Save a backup</string>
+    <string name="backup_save_subtitle">Save all passwords to an encrypted file</string>
+    <string name="backup_restore_title">Restore a backup</string>
+    <string name="backup_restore_subtitle">Add the passwords from a backup file. Nothing is deleted</string>
+    <string name="auto_backup_title">Automatic backup</string>
+    <string name="auto_backup_off">Save an encrypted backup by itself after every change</string>
+    <string name="auto_backup_waiting">On. The first backup is saved after your next change</string>
+    <string name="auto_backup_last">On. Last backup: %1$s</string>
+    <string name="auto_backup_failed">The last backup could not be saved. Turn this off and on again to choose another folder</string>
+    <string name="auto_backup_password_text">All automatic backups only open with this password. If you forget it, nobody can open them.\n\nNext, choose a folder for them. One that is copied to a cloud drive or computer also helps if you lose this phone.</string>
+    <string name="auto_backup_started">Automatic backup is on</string>
+    <string name="error_auto_backup">The last automatic backup could not be saved. See Settings</string>
+    <string name="backup_password">Backup password</string>
+    <string name="backup_password_repeat">Repeat backup password</string>
+    <string name="backup_password_new_title">Choose a backup password</string>
+    <string name="backup_password_new_text">The backup only opens with this password. If you forget it, nobody can open the backup.</string>
+    <string name="backup_password_text">Enter the password that you chose for this backup.</string>
+    <string name="backup_saved">Backup saved. Keep a copy outside of this phone</string>
+    <plurals name="backup_restored">
+        <item quantity="one">%1$d password restored</item>
+        <item quantity="other">%1$d passwords restored</item>
+    </plurals>
+    <string name="error_backup_password_short">Use at least %1$d characters</string>
+    <string name="error_backup_passwords_differ">The passwords don\'t match</string>
+    <string name="error_backup_password">Wrong password, or the file is damaged</string>
+    <string name="error_backup_format">This is not a backup of this app</string>
+    <string name="error_backup_saving">Could not save the backup</string>
+    <string name="error_backup_restoring">Could not restore the backup</string>
 </resources>

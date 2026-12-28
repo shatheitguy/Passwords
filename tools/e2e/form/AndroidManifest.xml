@@ -1,5 +1,7 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android" package="test.form">
   <uses-sdk android:minSdkVersion="26" android:targetSdkVersion="33"/>
+  <!-- So that Attack knows about the app, and is refused because it is not allowed to open the picker -->
+  <uses-permission android:name="android.permission.QUERY_ALL_PACKAGES"/>
   <application android:label="Testbank">
     <activity android:name=".Form" android:exported="true" android:windowSoftInputMode="stateHidden">
       <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>

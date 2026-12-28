@@ -47,6 +47,8 @@ import com.hegocre.nextcloudpasswords.R
 import com.hegocre.nextcloudpasswords.ui.NCPScreen
 import com.hegocre.nextcloudpasswords.ui.theme.NCPTheme
 import com.hegocre.nextcloudpasswords.ui.theme.NextcloudPasswordsTheme
+import com.hegocre.nextcloudpasswords.api.ApiController
+import com.hegocre.nextcloudpasswords.data.user.UserController
 import com.hegocre.nextcloudpasswords.preferences.PreferencesManager
 import com.hegocre.nextcloudpasswords.utils.security.showBiometricPrompt
 import kotlinx.coroutines.Dispatchers
@@ -63,6 +65,10 @@ fun NCPSettingsScreen(
     val preferencesManager = remember {
         PreferencesManager.getInstance(context)
     }
+    // Not null if the entries are only kept on this phone, without any server
+    val localVault = remember {
+        if (UserController.getInstance(context).isLocal) ApiController.getInstance(context).localVault else null
+    }
 
     NextcloudPasswordsTheme {
         GroupedPage(
@@ -74,6 +80,8 @@ fun NCPSettingsScreen(
                     .padding(innerPadding)
                     .verticalScroll(rememberScrollState())
             ) {
+                if (localVault != null) BackupPreferences(localVault)
+
                 PreferencesCategory(title = { Text(stringResource(R.string.preferences_category_general)) }) {
                     val selectedScreen by preferencesManager.getStartScreen()
                         .collectAsState(
@@ -122,7 +130,7 @@ fun NCPSettingsScreen(
 
                     val showIcons by preferencesManager.getShowIcons()
                         .collectAsState(initial = true, context = Dispatchers.IO)
-                    SwitchPreference(
+                    if (localVault == null) SwitchPreference(
                         checked = showIcons,
                         onCheckedChange = { show ->
                             scope.launch(Dispatchers.IO) {
@@ -199,7 +207,7 @@ fun NCPSettingsScreen(
                         },
                         title = { Text(text = stringResource(id = R.string.app_theme_preference_title)) })
 
-                    SwitchPreference(
+                    if (localVault == null) SwitchPreference(
                         checked = useNextcloudInstanceColor,
                         onCheckedChange = { use ->
                             scope.launch(Dispatchers.IO) {

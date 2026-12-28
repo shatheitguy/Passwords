@@ -83,6 +83,9 @@ class PasswordsViewModel(application: Application) : AndroidViewModel(applicatio
 
     private val apiController = ApiController.getInstance(application)
 
+    /** Whether the entries are only kept on this phone, without any server. */
+    val isLocal = apiController.localVault != null
+
     val sessionOpen: StateFlow<Boolean>
         get() = apiController.sessionOpen
 

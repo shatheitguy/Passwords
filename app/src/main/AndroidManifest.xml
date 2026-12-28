@@ -51,6 +51,7 @@
         </activity>
         <activity
             android:name=".ui.activities.LoginActivity"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden"
             android:exported="false">
             <intent-filter>
                 <action android:name="com.hegocre.nextcloudpasswords.action.login" />
@@ -59,6 +60,7 @@
         </activity>
         <activity
             android:name=".ui.activities.SettingsActivity"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden"
             android:exported="false">
             <intent-filter>
                 <action android:name="com.hegocre.nextcloudpasswords.action.settings" />
