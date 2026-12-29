@@ -8,11 +8,19 @@
 
 Made by [shatheitguy](https://github.com/shatheitguy)
 
-[Two ways to use it](#two-ways-to-use-it) · [Features](#features) · [Security](#security) · [Build](#build) · [Licence](#licence)
+[Download](#download) · [Two ways to use it](#two-ways-to-use-it) · [Features](#features) · [Security](#security) · [Build](#build) · [Licence](#licence)
 
 <img src="docs/images/start.webp" width="200" alt="First screen: on this phone, or on my server"> <img src="docs/images/list.webp" width="200" alt="List of passwords"> <img src="docs/images/details.webp" width="200" alt="An entry with a one-time code and notes"> <img src="docs/images/backup.webp" width="200" alt="Settings with automatic backup">
 
 </div>
+
+## Download
+
+**[Download Passwords for Android](https://github.com/shatheitguy/Passwords/releases/latest/download/Passwords.apk)** (Android 7.0 or newer), then open the file on your phone. Android asks
+you to allow installing from your browser the first time. All versions are under
+[Releases](https://github.com/shatheitguy/Passwords/releases).
+
+For later versions, tap "Check for updates" in Settings.
 
 ## Two ways to use it
 
@@ -85,7 +93,8 @@ Edit `branding.properties`, then rebuild. Icons are in `app/src/main/res` (`draw
 `drawable-night/ic_launcher_*.xml`, `drawable/ic_tile.xml`, `drawable/app_icon*.xml`, `mipmap-*/ic_launcher.webp`).
 
 For "Check for updates" to work, set `app.sourceUrl` to your GitHub repository. It must be public, and each new
-version must be published there as a release with a tag such as `v1.0.1`.
+version must be published there as a release with a tag such as `v1.0.1`. Name its file `Passwords.apk`, so that the
+download links keep working.
 
 The website is in `docs`. In the `fastlane` folder only the English store text is for this app. The other languages and
 the pictures are still those of the original app, so don't publish with them.
