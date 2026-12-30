@@ -29,8 +29,6 @@
     <string name="action_save">Zapisz</string>
     <string name="action_edit_password">Edytuj hasło</string>
     <string name="action_close_password_details">Zamknij szczegóły hasła</string>
-    <string name="action_search_with_count">Wyszukaj (%1$d)</string>
-    <string name="action_search_in_place_with_count">Wyszukaj w %1$s (%2$d)</string>
     <string name="password_folder_attr_label">Etykieta</string>
     <string name="custom_field_label">Etykieta</string>
     <string name="password_attr_username">Nazwa użytkownika</string>

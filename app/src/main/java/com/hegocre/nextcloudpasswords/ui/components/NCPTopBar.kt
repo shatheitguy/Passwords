@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import com.hegocre.nextcloudpasswords.ui.theme.isLight
 import com.hegocre.nextcloudpasswords.ui.theme.raisedControl
 import android.content.Intent
 import android.content.res.Configuration
@@ -24,6 +25,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.windowInsetsPadding
@@ -43,7 +45,6 @@ import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.DeleteForever
 import androidx.compose.material.icons.outlined.PhoneAndroid
 import androidx.compose.material.icons.outlined.Info
-import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material3.BasicAlertDialog
 import androidx.compose.material3.DropdownMenuItem
@@ -51,6 +52,7 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LocalContentColor
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SearchBarDefaults
 import androidx.compose.material3.SearchBarState
@@ -77,6 +79,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
@@ -88,6 +91,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.offset
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.DialogProperties
 import com.hegocre.nextcloudpasswords.R
@@ -108,6 +112,7 @@ fun NCPTopBar(
         rememberTopAppBarState()
     ),
     containerColor: Color = MaterialTheme.colorScheme.background,
+    statusButton: @Composable () -> Unit = {},
     navigationButton: @Composable () -> Unit = {}
 ) {
     val isCollapsed by remember(scrollBehavior) {
@@ -131,6 +136,7 @@ fun NCPTopBar(
                 .padding(horizontal = 16.dp)
         ) {
             navigationButton()
+            Box(modifier = Modifier.align(Alignment.CenterEnd)) { statusButton() }
             Text(
                 text = title,
                 style = MaterialTheme.typography.titleMedium,
@@ -155,7 +161,6 @@ fun NCPTopBar(
 fun NCPBottomBar(
     searchQueryState: TextFieldState,
     searchBarState: SearchBarState,
-    searchPlaceholder: String,
     modifier: Modifier = Modifier,
     filterButton: @Composable RowScope.() -> Unit = {},
     addButton: @Composable RowScope.() -> Unit = {}
@@ -170,22 +175,10 @@ fun NCPBottomBar(
         SearchPillAppBar(
             searchQueryState = searchQueryState,
             searchBarState = searchBarState,
-            placeholder = searchPlaceholder,
             leadingActions = filterButton,
             actions = addButton
         )
     }
-}
-
-/**
- * The search field placeholder names the scope of the search and how many passwords it covers.
- * [label] is given for a folder other than the root.
- */
-@Composable
-fun searchPlaceholder(passwordCount: Int?, label: String? = null): String = when {
-    passwordCount == null -> stringResource(R.string.action_search)
-    label == null -> stringResource(R.string.action_search_with_count, passwordCount)
-    else -> stringResource(R.string.action_search_in_place_with_count, label, passwordCount)
 }
 
 /**
@@ -196,7 +189,6 @@ fun searchPlaceholder(passwordCount: Int?, label: String? = null): String = when
 fun SearchPillAppBar(
     searchQueryState: TextFieldState,
     searchBarState: SearchBarState,
-    placeholder: String = stringResource(R.string.action_search),
     leadingActions: @Composable RowScope.() -> Unit = {},
     actions: @Composable RowScope.() -> Unit = {}
 ) {
@@ -210,7 +202,7 @@ fun SearchPillAppBar(
     // AppBarWithSearch is not used, because it disables the keyboard in its collapsed field and
     // expects a separate expanded results view, while search here filters the list in place
     Row(
-        modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+        modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -223,33 +215,49 @@ fun SearchPillAppBar(
             shadowElevation = RaisedControlElevation,
             modifier = Modifier.weight(1f)
         ) {
-            SearchBarDefaults.InputField(
+            val textStyle = MaterialTheme.typography.bodyLarge.copy(fontSize = 17.sp, letterSpacing = 0.sp)
+            val hintColor = MaterialTheme.colorScheme.run {
+                if (isLight()) onSurfaceVariant else onSurfaceVariant.copy(alpha = 0.7f)
+            }
+            CompositionLocalProvider(LocalTextStyle provides textStyle) { SearchBarDefaults.InputField(
                 textFieldState = searchQueryState,
                 searchBarState = searchBarState,
                 onSearch = { keyboardController?.hide() },
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.asSmallAsButtons().fillMaxWidth(),
                 colors = SearchBarDefaults.inputFieldColors(
                     focusedContainerColor = Color.Transparent,
-                    unfocusedContainerColor = Color.Transparent
+                    unfocusedContainerColor = Color.Transparent,
+                    focusedPlaceholderColor = hintColor,
+                    unfocusedPlaceholderColor = hintColor
                 ),
                 placeholder = {
-                    Text(text = placeholder, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(
+                        text = stringResource(R.string.action_search),
+                        style = textStyle,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
                 },
                 leadingIcon = {
+                    // Closer to the text
+                    val iconModifier = Modifier.offset(x = 6.dp)
                     if (searchBarState.currentValue == SearchBarValue.Expanded) {
-                        IconButton(onClick = {
-                            searchQueryState.clearText()
-                            coroutineScope.launch {
-                                searchBarState.animateToCollapsed()
-                            }
-                        }) {
+                        IconButton(
+                            onClick = {
+                                searchQueryState.clearText()
+                                coroutineScope.launch {
+                                    searchBarState.animateToCollapsed()
+                                }
+                            },
+                            modifier = iconModifier
+                        ) {
                             Icon(
                                 imageVector = Icons.AutoMirrored.Filled.ArrowBack,
                                 contentDescription = stringResource(id = R.string.navigation_back)
                             )
                         }
                     } else {
-                        Icon(imageVector = Icons.Outlined.Search, contentDescription = null)
+                        Icon(imageVector = AppIcons.Search, contentDescription = null, modifier = iconModifier)
                     }
                 },
                 trailingIcon = if (showClearText) {
@@ -262,10 +270,18 @@ fun SearchPillAppBar(
                         }
                     }
                 } else null
-            )
+            ) }
         }
         actions()
     }
+}
+
+/** Trims the room that Material leaves around a search field, so that it is as high as the round buttons. */
+private fun Modifier.asSmallAsButtons() = layout { measurable, constraints ->
+    val height = (SearchBarDefaults.InputFieldHeight - BottomBarControlSize).roundToPx()
+    val start = 12.dp.roundToPx()
+    val field = measurable.measure(constraints.offset(horizontal = start, vertical = height))
+    layout(field.width - start, field.height - height) { field.placeRelative(-start, -height / 2) }
 }
 
 /** The round button at the top of the lists, for settings, deleted passwords and logging out. */

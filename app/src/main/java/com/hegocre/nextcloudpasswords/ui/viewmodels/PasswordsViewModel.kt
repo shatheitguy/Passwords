@@ -39,6 +39,7 @@ import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -88,6 +89,20 @@ class PasswordsViewModel(application: Application) : AndroidViewModel(applicatio
 
     val sessionOpen: StateFlow<Boolean>
         get() = apiController.sessionOpen
+
+    /** Whether the server answered when it was last asked. Null before that, and without a server. */
+    val isConnected: StateFlow<Boolean?>
+        get() = apiController.isConnected
+
+    fun onNetworkChanged(hasNetwork: Boolean) {
+        if (isLocal) return
+        if (!hasNetwork) return apiController.onNetworkLost()
+        viewModelScope.launch {
+            // A new network needs a moment until it can be used
+            delay(NETWORK_START_MILLIS)
+            if (isConnected.value == false && !isRefreshing.value) sync()
+        }
+    }
 
     private val _showSessionOpenError = MutableStateFlow(false)
     val showSessionOpenError: StateFlow<Boolean>
@@ -606,6 +621,7 @@ class PasswordsViewModel(application: Application) : AndroidViewModel(applicatio
 
     companion object {
         private const val SYNC_INTERVAL_MILLIS = 60_000L
+        private const val NETWORK_START_MILLIS = 1_500L
 
         /** Whether to look for changes when the app is opened again. The first sync isn't done here. */
         fun isSyncDue(lastSync: Long?, now: Long): Boolean =

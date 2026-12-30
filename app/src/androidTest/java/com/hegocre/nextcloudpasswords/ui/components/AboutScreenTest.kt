@@ -51,6 +51,19 @@ class AboutScreenTest {
     }
 
     @Test
+    fun namesTheMakerAndKeepsTheOtherCopyrightNoticesUnderLicenses() {
+        setAboutScreen()
+
+        composeTestRule.onNodeWithText(context.getString(R.string.made_by)).assertIsDisplayed()
+        composeTestRule.onNodeWithText("Copyright (C)", substring = true).assertDoesNotExist()
+
+        composeTestRule.onNodeWithText(context.getString(R.string.licenses)).performClick()
+
+        composeTestRule.onNodeWithText("Copyright (C) 2026 shatheitguy").assertIsDisplayed()
+        composeTestRule.onNodeWithText("Copyright (C) Hèctor Godoy").assertIsDisplayed()
+    }
+
+    @Test
     fun backButtonInvokesCallback() {
         setAboutScreen()
 

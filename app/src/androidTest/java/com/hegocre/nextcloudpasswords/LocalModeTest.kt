@@ -23,7 +23,7 @@ abstract class LocalAppTest : WholeAppTest("local") {
     protected fun enterPasscode(title: String, passcode: String) {
         text(title)
         fields(1)[0].text = passcode
-        tapText("OK")
+        tapTextWhenStill("OK")
     }
 
     protected fun unlock() {
@@ -77,11 +77,11 @@ class LocalModeTest : LocalAppTest() {
     @Test
     fun t02_createPasswords() {
         openUnlocked()
-        tapDesc("Create"); tapText("Password"); text("Service")
+        tapDesc("Create"); tapText("Create Password"); text("Service")
         fill("Testbank", "https://testbank.example", "alice", "s3cret-Bank!")
         tapDesc("Save"); text("Testbank")
 
-        tapDesc("Create"); tapText("Password"); text("Service")
+        tapDesc("Create"); tapText("Create Password"); text("Service")
         fill("Webshop", "", "carol", "")
         tapDesc("Generate password"); text("Include numbers"); shot("local-05-generate")
         tapText("OK"); gone("Include numbers")
@@ -148,7 +148,7 @@ class LocalModeTest : LocalAppTest() {
         val first = automaticBackups().single()
 
         openUnlocked()
-        tapDesc("Create"); tapText("Password"); text("Service")
+        tapDesc("Create"); tapText("Create Password"); text("Service")
         fill("Added later", "", "dave", "later-password")
         tapDesc("Save"); text("Added later")
         // Saved even though the app is not open anymore

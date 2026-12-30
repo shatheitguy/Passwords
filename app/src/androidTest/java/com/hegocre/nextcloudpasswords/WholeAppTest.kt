@@ -1,6 +1,7 @@
 package com.hegocre.nextcloudpasswords
 
 import android.content.Intent
+import android.graphics.Rect
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
 import androidx.test.uiautomator.BySelector
@@ -53,6 +54,32 @@ abstract class WholeAppTest(private val argument: String) {
     }
     protected fun tapText(text: String) = tap(By.text(text))
     protected fun tapDesc(desc: String) = tap(By.desc(desc))
+
+    /** A tap while a page is still scrolling only stops it, and one beside a dialog that moves closes it. */
+    private fun awaitStandingStill(text: String) {
+        var last: Rect? = null
+        var timesSeen = 0
+        repeat(60) {
+            val bounds = try { text(text).visibleBounds } catch (_: StaleObjectException) { null }
+            timesSeen = if (bounds != null && bounds == last) timesSeen + 1 else 0
+            if (timesSeen == 3) return
+            last = bounds
+            Thread.sleep(400)
+        }
+        throw AssertionError("Still moving: $text")
+    }
+    protected fun tapTextWhenStill(text: String) {
+        awaitStandingStill(text)
+        tapText(text)
+    }
+    protected fun hold(text: String) {
+        awaitStandingStill(text)
+        try {
+            text(text).longClick()
+        } catch (_: StaleObjectException) {
+            text(text).longClick()
+        }
+    }
 
     /** Android can keep an outdated copy of the screen for the tests. Setting this empties its memory. */
     private fun forgetOldScreens() = instrumentation.uiAutomation.run { serviceInfo = serviceInfo }

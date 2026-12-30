@@ -28,7 +28,6 @@
     <string name="action_save">Guardar</string>
     <string name="action_edit_password">Editar senha</string>
     <string name="action_close_password_details">Fechar detalhes da senha</string>
-    <string name="action_search_in_place_with_count">Search em %1$s (%2$d)</string>
     <string name="password_folder_attr_label">Rótulo</string>
     <string name="custom_field_label">Rótulo</string>
     <string name="password_attr_username">Nome de utilizador</string>

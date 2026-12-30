@@ -21,48 +21,13 @@ import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeDown
 import androidx.compose.ui.test.swipeUp
 import androidx.compose.ui.unit.dp
-import androidx.test.platform.app.InstrumentationRegistry
-import com.hegocre.nextcloudpasswords.R
 import com.hegocre.nextcloudpasswords.ui.theme.NextcloudPasswordsTheme
-import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
 
 class NCPTopBarTest {
     @get:Rule
     val composeTestRule = createComposeRule()
-
-    private val context = InstrumentationRegistry.getInstrumentation().targetContext
-
-    private fun placeholderFor(passwordCount: Int?, folderLabel: String? = null): String {
-        var placeholder = ""
-        composeTestRule.setContent {
-            placeholder = searchPlaceholder(passwordCount = passwordCount, label = folderLabel)
-        }
-        composeTestRule.waitForIdle()
-        return placeholder
-    }
-
-    @Test
-    fun placeholderShowsPasswordCount() {
-        assertEquals(
-            context.getString(R.string.action_search_with_count, 230),
-            placeholderFor(passwordCount = 230)
-        )
-    }
-
-    @Test
-    fun placeholderNamesOpenFolder() {
-        assertEquals(
-            context.getString(R.string.action_search_in_place_with_count, "Work", 12),
-            placeholderFor(passwordCount = 12, folderLabel = "Work")
-        )
-    }
-
-    @Test
-    fun placeholderFallsBackToPlainSearchWhileCountIsUnknown() {
-        assertEquals(context.getString(R.string.action_search), placeholderFor(passwordCount = null))
-    }
 
     @Test
     fun largeTitleShrinksOnScrollDownAndReturnsOnScrollUp() {

@@ -58,6 +58,9 @@ import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.hegocre.nextcloudpasswords.R
@@ -65,6 +68,7 @@ import com.hegocre.nextcloudpasswords.api.FoldersApi
 import com.hegocre.nextcloudpasswords.ui.NCPScreen
 import com.hegocre.nextcloudpasswords.ui.theme.NextcloudPasswordsTheme
 import com.hegocre.nextcloudpasswords.ui.viewmodels.PasswordsViewModel
+import com.hegocre.nextcloudpasswords.utils.network.hasNetwork
 import com.hegocre.nextcloudpasswords.services.autofill.AutofillData
 import com.hegocre.nextcloudpasswords.preferences.PreferencesManager
 import kotlinx.coroutines.Dispatchers
@@ -102,8 +106,17 @@ fun NextcloudPasswordsApp(
     val sessionOpen by passwordsViewModel.sessionOpen.collectAsState()
     val showSessionOpenError by passwordsViewModel.showSessionOpenError.collectAsState()
     val isRefreshing by passwordsViewModel.isRefreshing.collectAsState()
+    val isConnected by passwordsViewModel.isConnected.collectAsState()
+
+    val lifecycleOwner = LocalLifecycleOwner.current
+    LaunchedEffect(lifecycleOwner) {
+        lifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
+            context.applicationContext.hasNetwork().collect(passwordsViewModel::onNetworkChanged)
+        }
+    }
 
     var showLogOutDialog by rememberSaveable { mutableStateOf(false) }
+    var showCreateTagDialog by rememberSaveable { mutableStateOf(false) }
 
     val showLocalNetworkAccessDialog by passwordsViewModel.showLocalNetworkAccessDialog.collectAsState()
     val localNetworkPermissionLauncher = rememberLauncherForActivityResult(
@@ -208,6 +221,7 @@ fun NextcloudPasswordsApp(
                                 navController.navigate("${NCPScreen.FolderEdit.name}/none")
                             }
                         },
+                        onTagAdd = { showCreateTagDialog = true },
                         menuBelowButton = menuBelowButton
                     )
                 }
@@ -244,6 +258,14 @@ fun NextcloudPasswordsApp(
                                 NCPTopBar(
                                     title = currentFolder?.label ?: stringResource(currentScreen.title),
                                     scrollBehavior = scrollBehavior,
+                                    statusButton = {
+                                        if (!passwordsViewModel.isLocal && (isConnected != null || isRefreshing)) {
+                                            ConnectionButton(
+                                                isConnected = isConnected,
+                                                onClick = { if (!isRefreshing) passwordsViewModel.sync() }
+                                            )
+                                        }
+                                    },
                                     navigationButton = {
                                         if (currentFolder != null || currentScreen == NCPScreen.TrashedPasswords) {
                                             RoundButton(
@@ -289,21 +311,9 @@ fun NextcloudPasswordsApp(
                                         )
                                     }
                                 }
-                                val passwordCounts by passwordsViewModel.passwordCounts.collectAsState()
-                                val currentFolderId = backstackEntry.value?.arguments?.getString("folder_uuid")
-                                    ?: FoldersApi.DEFAULT_FOLDER_UUID
                                 NCPBottomBar(
                                     searchQueryState = searchQueryState,
                                     searchBarState = searchBarState,
-                                    searchPlaceholder = searchPlaceholder(
-                                        when (currentScreen) {
-                                            NCPScreen.Favorites -> passwordCounts.favorites
-                                            NCPScreen.Folders -> passwordCounts.folderCounts
-                                                ?.let { it[currentFolderId] ?: 0 }
-                                            NCPScreen.OTP -> passwordCounts.otp
-                                            else -> passwordCounts.total
-                                        }
-                                    ),
                                     filterButton = {
                                         FilterMenuButton(
                                             screens = if (showsRail) emptyList() else allScreens,
@@ -383,6 +393,15 @@ fun NextcloudPasswordsApp(
                                 }
                             },
                         )
+
+                        if (showCreateTagDialog) {
+                            val tags by passwordsViewModel.tags.collectAsState()
+                            CreateTagDialog(
+                                tags = tags,
+                                onCreateTag = passwordsViewModel::createTag,
+                                onDismissRequest = { showCreateTagDialog = false }
+                            )
+                        }
 
                         if (showLogOutDialog) {
                             LogOutDialog(

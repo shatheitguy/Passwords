@@ -17,22 +17,27 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.clearText
 import androidx.compose.foundation.text.input.rememberTextFieldState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Check
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -43,6 +48,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
@@ -52,6 +59,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.core.graphics.toColorInt
@@ -138,6 +146,76 @@ private fun Modifier.dashedOutline(color: Color) = drawBehind {
             width = width * 2,
             pathEffect = PathEffect.dashPathEffect(floatArrayOf(6.dp.toPx(), 4.dp.toPx()))
         )
+    )
+}
+
+/** Creates a tag that can be given to passwords later. The existing [tags] are shown below the field. */
+@Composable
+fun CreateTagDialog(
+    tags: List<Tag>,
+    onCreateTag: (label: String) -> Deferred<String?>,
+    onDismissRequest: () -> Unit
+) {
+    val labelState = rememberTextFieldState()
+    val label = labelState.text.trim().toString()
+    val exists = tags.any { it.label.equals(label, ignoreCase = true) }
+    var isCreating by remember { mutableStateOf(false) }
+    val coroutineScope = rememberCoroutineScope()
+    val context = LocalContext.current
+    val focusRequester = remember { FocusRequester() }
+    LaunchedEffect(Unit) { focusRequester.requestFocus() }
+
+    val create: () -> Unit = {
+        if (label.isNotEmpty() && !exists && !isCreating) {
+            isCreating = true
+            coroutineScope.launch {
+                val isCreated = onCreateTag(label).await() != null
+                Toast.makeText(
+                    context,
+                    if (isCreated) R.string.tag_created else R.string.error_action_failed,
+                    Toast.LENGTH_LONG
+                ).show()
+                isCreating = false
+                if (isCreated) onDismissRequest()
+            }
+        }
+    }
+
+    AlertDialog(
+        onDismissRequest = onDismissRequest,
+        title = { Text(text = stringResource(R.string.action_create_tag)) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                OutlinedTextField(
+                    state = labelState,
+                    label = { Text(text = stringResource(R.string.password_folder_attr_label)) },
+                    // It also exists for a moment after it was created here
+                    isError = exists && !isCreating,
+                    supportingText = if (exists && !isCreating) {
+                        { Text(text = stringResource(R.string.error_tag_exists)) }
+                    } else null,
+                    lineLimits = TextFieldLineLimits.SingleLine,
+                    keyboardOptions = KeyboardOptions(
+                        capitalization = KeyboardCapitalization.Sentences,
+                        imeAction = ImeAction.Done
+                    ),
+                    onKeyboardAction = { create() },
+                    modifier = Modifier.fillMaxWidth().focusRequester(focusRequester)
+                )
+                TagBadges(
+                    tags = tags,
+                    modifier = Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())
+                )
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = create, enabled = label.isNotEmpty() && !exists && !isCreating) {
+                Text(text = stringResource(android.R.string.ok))
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismissRequest) { Text(text = stringResource(android.R.string.cancel)) }
+        }
     )
 }
 

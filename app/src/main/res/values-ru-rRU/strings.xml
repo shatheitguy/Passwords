@@ -29,8 +29,6 @@
     <string name="action_save">Сохранить</string>
     <string name="action_edit_password">Редактировать пароль</string>
     <string name="action_close_password_details">Закрыть подробности пароля</string>
-    <string name="action_search_with_count">Поиск (%1$d)</string>
-    <string name="action_search_in_place_with_count">Поиск в %1$s (%2$d)</string>
     <string name="password_folder_attr_label">Наименование</string>
     <string name="custom_field_label">Наименование</string>
     <string name="password_attr_username">Имя пользователя</string>

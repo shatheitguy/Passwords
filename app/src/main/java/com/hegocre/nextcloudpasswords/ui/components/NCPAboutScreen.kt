@@ -27,7 +27,6 @@ import androidx.compose.material.icons.outlined.Campaign
 import androidx.compose.material.icons.outlined.Code
 import androidx.compose.material.icons.outlined.Description
 import androidx.compose.material.icons.outlined.Info
-import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material.icons.outlined.Policy
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
@@ -96,6 +95,12 @@ fun NCPAboutScreen(
                             fontWeight = FontWeight.Bold,
                             modifier = Modifier.padding(top = 16.dp)
                         )
+                        Text(
+                            text = stringResource(id = R.string.made_by),
+                            style = MaterialTheme.typography.bodyLarge,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(top = 4.dp)
+                        )
                     }
                 }
 
@@ -134,34 +139,6 @@ fun NCPAboutScreen(
                                 onClick = { uriHandler.openUri(BuildConfig.PRIVACY_URL) }
                             )
                         }
-                    }
-                }
-
-                // The licence asks for the original authors to be named
-                item {
-                    GroupedCard(title = stringResource(id = R.string.based_on)) {
-                        Text(
-                            text = stringResource(id = R.string.based_on_notice),
-                            style = MaterialTheme.typography.bodyMedium,
-                            modifier = Modifier.padding(horizontal = CardContentPadding, vertical = 12.dp),
-                        )
-                        for ((name, url) in authors) {
-                            AboutTextField(
-                                icon = Icons.Outlined.Person,
-                                text = name,
-                                onClick = { uriHandler.openUri(url) }
-                            )
-                        }
-                        AboutTextField(
-                            icon = Icons.Outlined.Code,
-                            text = stringResource(id = R.string.source_code),
-                            onClick = { uriHandler.openUri(upstreamUrl) }
-                        )
-                        AboutTextField(
-                            icon = Icons.Outlined.Description,
-                            text = stringResource(id = R.string.license_gpl),
-                            onClick = { uriHandler.openUri(gplUrl) }
-                        )
                     }
                 }
             }
@@ -285,13 +262,20 @@ fun LicensesDialog(
     }
 }
 
-/** The project this app is a modified version of. */
-const val upstreamUrl = "https://github.com/hegocre/NextcloudPasswords"
-const val gplUrl = "https://www.gnu.org/licenses/gpl-3.0.html"
-val authors = mapOf(
-    "Hector Godoy" to "https://github.com/hegocre",
-)
 val licenses = listOf(
+    LicenseNotice(
+        name = "Passwords",
+        copyright = "Copyright (C) 2026 shatheitguy",
+        licenseName = "GNU General Public License v3 or later, without any warranty",
+        licenseUrl = "https://www.gnu.org/licenses/gpl-3.0.html"
+    ),
+    // The licence of this code requires its copyright notice, and to say that it was modified
+    LicenseNotice(
+        name = "Nextcloud Passwords 1.3.1 (modified)",
+        copyright = "Copyright (C) Hèctor Godoy",
+        licenseName = "GNU General Public License v3 or later",
+        licenseUrl = "https://github.com/hegocre/NextcloudPasswords"
+    ),
     LicenseNotice(
         name = "Kotlin Programming Language",
         copyright = "Copyright (C) 2010-2023 JetBrains s.r.o. and Kotlin Programming Language contributors.",

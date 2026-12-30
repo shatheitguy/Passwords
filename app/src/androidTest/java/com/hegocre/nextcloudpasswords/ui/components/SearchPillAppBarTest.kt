@@ -5,11 +5,14 @@ import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material3.SearchBarState
 import androidx.compose.material3.SearchBarValue
 import androidx.compose.material3.rememberSearchBarState
+import androidx.compose.ui.test.assertHeightIsEqualTo
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.unit.dp
 import androidx.test.platform.app.InstrumentationRegistry
 import com.hegocre.nextcloudpasswords.R
 import com.hegocre.nextcloudpasswords.ui.theme.NextcloudPasswordsTheme
@@ -28,8 +31,7 @@ class SearchPillAppBarTest {
 
     private fun setSearchPillAppBar(
         initialText: String = "",
-        initialValue: SearchBarValue = SearchBarValue.Collapsed,
-        placeholder: String = context.getString(R.string.action_search)
+        initialValue: SearchBarValue = SearchBarValue.Collapsed
     ) {
         composeTestRule.setContent {
             searchQueryState = rememberTextFieldState(initialText = initialText)
@@ -37,8 +39,7 @@ class SearchPillAppBarTest {
             NextcloudPasswordsTheme {
                 SearchPillAppBar(
                     searchQueryState = searchQueryState,
-                    searchBarState = searchBarState,
-                    placeholder = placeholder
+                    searchBarState = searchBarState
                 )
             }
         }
@@ -63,10 +64,11 @@ class SearchPillAppBarTest {
     }
 
     @Test
-    fun searchFieldShowsGivenPlaceholder() {
-        setSearchPillAppBar(initialText = "", initialValue = SearchBarValue.Collapsed, placeholder = "Search (230)")
+    fun searchFieldIsAsHighAsTheButtonsNextToIt() {
+        setSearchPillAppBar()
 
-        composeTestRule.onNodeWithText("Search (230)").assertIsDisplayed()
+        composeTestRule.onNodeWithText(context.getString(R.string.action_search)).assertIsDisplayed()
+        composeTestRule.onRoot().assertHeightIsEqualTo(BottomBarControlSize + 16.dp)
     }
 
     @Test

@@ -61,6 +61,7 @@ Entries can't be moved between the phone and a server yet, and are not checked f
 - One-time codes (TOTP and HOTP), added by camera, from a picture or by hand
 - Notes with formatting, custom fields, folders, tags and favourites
 - Password generator, search and many ways to sort
+- A shield shows whether your server is connected: green when it is, red when not
 - App lock with a passcode, fingerprint or face
 - Light and dark design
 - No ads and no tracking
@@ -118,8 +119,10 @@ Copyright (C) Hèctor Godoy. The changes are by [shatheitguy](https://github.com
 - Changes made on other devices show up when the app is opened again, not only after pulling the list down
 - One-time codes can also be read from a QR code in a picture
 - Tags can be shown, created and set
+- A shield shows whether the server can be reached, and moves while loading
+- Round line icons, controls with a light edge on dark, and menus that open over their button
 - "Check for updates" in Settings, which asks GitHub for the latest release of the repository set in `app.sourceUrl`
-- The About screen credits the original project and links to its source and licence
+- The About screen names the maker of this version, and the original project under Licenses
 - Accepting an unknown certificate at login loads the page again instead of leaving it blank
 - Security: the app locks when the screen goes off even if it was closed before, other apps can't ask the app to return a login, pictures in notes are not loaded, stored passwords are left out of Android's own backups, release builds hide their screens from screenshots, and wrong app lock passcodes lead to growing waits
 

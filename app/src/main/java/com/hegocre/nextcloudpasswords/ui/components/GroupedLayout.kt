@@ -23,6 +23,8 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -32,6 +34,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.hegocre.nextcloudpasswords.ui.theme.groupedCard
+import com.hegocre.nextcloudpasswords.ui.theme.isLight
 import com.hegocre.nextcloudpasswords.ui.theme.raisedControl
 
 // Building blocks for the look shared with the iPhone app: round buttons, large titles and
@@ -73,8 +76,25 @@ fun RoundButton(
     }
 }
 
+/** A thin line, which on dark looks like light on the edge of glass: brightest at the top and bottom. */
 @Composable
-fun RaisedControlBorder() = BorderStroke(0.5.dp, MaterialTheme.colorScheme.outlineVariant)
+fun RaisedControlBorder(): BorderStroke {
+    val colors = MaterialTheme.colorScheme
+    return if (colors.isLight()) BorderStroke(0.5.dp, colors.outlineVariant) else GlassEdge
+}
+
+private val GlassEdge = BorderStroke(
+    1.dp,
+    Brush.verticalGradient(
+        0f to Color.White.copy(alpha = 0.3f),
+        0.07f to Color.White.copy(alpha = 0.14f),
+        0.25f to Color.White.copy(alpha = 0.07f),
+        0.5f to Color.White.copy(alpha = 0.04f),
+        0.75f to Color.White.copy(alpha = 0.07f),
+        0.93f to Color.White.copy(alpha = 0.14f),
+        1f to Color.White.copy(alpha = 0.3f)
+    )
+)
 
 val RaisedControlElevation = 2.dp
 

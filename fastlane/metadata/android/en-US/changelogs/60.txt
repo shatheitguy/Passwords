@@ -1,0 +1,4 @@
+- New look for the bar at the bottom and its menus
+- A shield shows if your server is connected: green when it is, red when not
+- Create tags from the plus button
+- Simpler About page

@@ -103,7 +103,7 @@ class EndToEndTest : WholeAppTest("e2e") {
     fun t04_create() {
         openApp()
         text("Testbank")
-        tapDesc("Create"); tapText("Password")
+        tapDesc("Create"); tapText("Create Password")
         text("Service"); shot("04-new")
         fill("Webshop", "shop.example", "carol", "pw-1")
         tapDesc("Generate password"); shot("04-generate")
@@ -118,7 +118,7 @@ class EndToEndTest : WholeAppTest("e2e") {
         tapText("Add Custom Field"); find(By.text("Name")); shot("04-custom-field")
         tapLowestText("Name"); type("PIN"); tapLowestText("Text"); type("4321")
         repeat(3) { device.swipe(360, 700, 360, 300, 20) }
-        tapText("Add Tags"); tapText("Create Tag"); type("Shopping"); tapDesc("Create Tag")
+        tapTextWhenStill("Add Tags"); tapTextWhenStill("Create Tag"); type("Shopping"); tapDesc("Create Tag")
         find(By.checked(true).hasDescendant(By.text("Shopping"))); tapText("Family"); shot("04-tags")
         tapText("OK"); gone("Edit Tags"); text("Shopping"); shot("04-filled-end")
         tapDesc("Save"); gone("Root Folder")
@@ -131,11 +131,11 @@ class EndToEndTest : WholeAppTest("e2e") {
     @Test
     fun t05_holdMenuFavoriteEditDelete() {
         openApp()
-        text("Webshop").longClick(); text("Copy password"); shot("05-menu")
+        hold("Webshop"); text("Copy password"); shot("05-menu")
         tapText("Favorite"); find(By.desc("Favorite").hasParent(By.hasDescendant(By.text("Webshop"))))
-        text("Webshop").longClick(); tapText("Edit"); text("Service"); shot("05-edit")
+        hold("Webshop"); tapText("Edit"); text("Service"); shot("05-edit")
         fields(4)[0].text = "Webshop 2"; tapDesc("Save"); gone("Service"); text("Webshop 2")
-        text("Webshop 2").longClick(); tapText("Delete"); shot("05-delete")
+        hold("Webshop 2"); tapText("Delete"); shot("05-delete")
         find(By.textStartsWith("This element will be deleted"))
         // The title of the dialog has the same text as its button
         tapLowestText("Delete")
@@ -200,5 +200,23 @@ class EndToEndTest : WholeAppTest("e2e") {
         tapText("Settings"); text("General"); shot("11-settings")
         repeat(3) { device.swipe(360, 1300, 360, 300, 20) }
         text("Check for updates"); find(By.textStartsWith("Installed version")); shot("11-settings-end")
+    }
+
+    @Test
+    fun t12_showsWhetherTheServerCanBeReached() {
+        fun setNetwork(isOn: Boolean) = listOf("wifi", "data").forEach {
+            device.executeShellCommand("svc $it ${if (isOn) "enable" else "disable"}")
+        }
+        openApp()
+        find(By.desc("Connected to your server")); shot("12-connected")
+        try {
+            setNetwork(false)
+            find(By.desc("Not connected to your server. Tap to try again")); shot("12-not-connected")
+            text("Testbank")
+        } finally {
+            setNetwork(true)
+        }
+        // By itself, without a tap
+        find(By.desc("Connected to your server"))
     }
 }

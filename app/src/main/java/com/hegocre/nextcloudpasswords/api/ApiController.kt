@@ -26,6 +26,7 @@ import com.hegocre.nextcloudpasswords.utils.common.Result
 import com.hegocre.nextcloudpasswords.utils.network.OkHttpRequest
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -73,6 +74,17 @@ class ApiController private constructor(context: Context) {
     val serverSettings = MutableStateFlow(
         if (localVault != null) LocalVault.SETTINGS else preferencesManager.getServerSettings()
     )
+
+    private val _isConnected = MutableStateFlow<Boolean?>(null)
+
+    /** Whether the server answered when it was last asked. Null before that, and without a server. */
+    val isConnected: StateFlow<Boolean?>
+        get() = _isConnected.asStateFlow()
+
+    /** The phone has no network anymore, so there is no need to ask the server. */
+    fun onNetworkLost() {
+        if (localVault == null) _isConnected.value = false
+    }
 
     private val _sessionOpen = MutableStateFlow(false)
     val sessionOpen: StateFlow<Boolean>
@@ -168,6 +180,21 @@ class ApiController private constructor(context: Context) {
             return@withContext _sessionOpen.value
         }
 
+        try {
+            openServerSession(masterPassword).also { _isConnected.value = it }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: PWDv1ChallengeMasterKeyNeededException) {
+            throw e
+        } catch (e: PWDv1ChallengeMasterKeyInvalidException) {
+            throw e
+        } catch (e: Exception) {
+            _isConnected.value = false
+            throw e
+        }
+    }
+
+    private suspend fun openServerSession(masterPassword: String?): Boolean = withContext(Dispatchers.Default) {
         val effectiveMasterPassword = masterPassword ?: lastSuccessfulMasterPassword
 
         decryptCSEv1Keychain(
@@ -277,15 +304,16 @@ class ApiController private constructor(context: Context) {
             if (!reopened) return Result.Error(Error.API_NO_SESSION)
         }
 
-        val result = block(sessionCode)
+        var result = block(sessionCode)
 
         if (result is Result.Error && result.code == Error.API_NO_SESSION) {
             val reopened = openSession(lastSuccessfulMasterPassword)
             if (reopened) {
-                return block(sessionCode)
+                result = block(sessionCode)
             }
         }
 
+        _isConnected.value = result is Result.Success
         return result
     }
 

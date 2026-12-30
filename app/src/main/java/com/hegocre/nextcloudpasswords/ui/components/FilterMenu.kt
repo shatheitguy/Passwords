@@ -4,7 +4,6 @@ import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.FormatListBulleted
 import androidx.compose.material.icons.filled.ArrowDownward
@@ -13,8 +12,6 @@ import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.outlined.Folder
 import androidx.compose.material.icons.outlined.Pin
 import androidx.compose.material.icons.outlined.StarOutline
-import androidx.compose.material.icons.outlined.SwapVert
-import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -24,6 +21,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
@@ -93,15 +91,16 @@ fun FilterMenuButton(
 
     Box(modifier = modifier) {
         RoundButton(
-            icon = Icons.Outlined.SwapVert,
+            icon = AppIcons.Sort,
             contentDescription = stringResource(R.string.action_filter_and_sort),
             onClick = { expanded = true },
+            modifier = Modifier.hiddenWhile(expanded),
             size = BottomBarControlSize
         )
-        DropdownMenu(
+        GlassMenu(
             expanded = expanded,
             onDismissRequest = { expanded = false },
-            shape = RoundedCornerShape(24.dp)
+            corner = Alignment.BottomStart
         ) {
             screens.forEach { screen ->
                 FilterMenuItem(
@@ -140,7 +139,7 @@ fun FilterMenuButton(
 @Composable
 private fun FilterMenuItem(text: String, icon: ImageVector?, isSelected: Boolean, onClick: () -> Unit) {
     DropdownMenuItem(
-        text = { Text(text = text, modifier = Modifier.padding(end = 16.dp)) },
+        text = { Text(text = text, style = glassMenuTextStyle(), modifier = Modifier.padding(end = 16.dp)) },
         onClick = onClick,
         leadingIcon = {
             if (isSelected) Icon(Icons.Filled.Check, contentDescription = null, modifier = Modifier.size(18.dp))
@@ -150,4 +149,4 @@ private fun FilterMenuItem(text: String, icon: ImageVector?, isSelected: Boolean
     )
 }
 
-val BottomBarControlSize = 52.dp
+val BottomBarControlSize = 48.dp

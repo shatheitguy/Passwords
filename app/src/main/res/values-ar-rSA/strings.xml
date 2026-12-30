@@ -28,7 +28,6 @@
     <string name="action_save">حفظ</string>
     <string name="action_edit_password">تعديل كلمة المرور</string>
     <string name="action_close_password_details">إغلاق تفاصيل كلمة المرور</string>
-    <string name="action_search_in_place_with_count">Search في %1$s (%2$d)</string>
     <string name="password_folder_attr_label">التسمية</string>
     <string name="custom_field_label">التسمية</string>
     <string name="password_attr_username">اسم المستخدم</string>

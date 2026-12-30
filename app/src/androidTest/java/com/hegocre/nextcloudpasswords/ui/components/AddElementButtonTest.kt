@@ -29,6 +29,7 @@ class AddElementButtonTest {
                 AddElementButton(
                     onPasswordAdd = { addedElement = PASSWORD },
                     onFolderAdd = onFolderAdd,
+                    onTagAdd = { addedElement = TAG },
                     menuBelowButton = menuBelowButton
                 )
             }
@@ -45,7 +46,7 @@ class AddElementButtonTest {
         setAddElementButton(menuBelowButton = false)
 
         clickAddButton()
-        composeTestRule.onNodeWithText(context.getString(R.string.folder)).performClick()
+        composeTestRule.onNodeWithText(context.getString(R.string.action_create_folder)).performClick()
 
         assertEquals(FOLDER, addedElement)
     }
@@ -55,9 +56,19 @@ class AddElementButtonTest {
         setAddElementButton(menuBelowButton = true)
 
         clickAddButton()
-        composeTestRule.onNodeWithText(context.getString(R.string.password)).performClick()
+        composeTestRule.onNodeWithText(context.getString(R.string.action_create_password)).performClick()
 
         assertEquals(PASSWORD, addedElement)
+    }
+
+    @Test
+    fun menuOffersTag() {
+        setAddElementButton(menuBelowButton = false)
+
+        clickAddButton()
+        composeTestRule.onNodeWithText(context.getString(R.string.action_create_tag)).performClick()
+
+        assertEquals(TAG, addedElement)
     }
 
     @Test
@@ -72,5 +83,6 @@ class AddElementButtonTest {
     private companion object {
         const val PASSWORD = "password"
         const val FOLDER = "folder"
+        const val TAG = "tag"
     }
 }

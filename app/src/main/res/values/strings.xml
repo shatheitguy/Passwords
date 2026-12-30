@@ -28,8 +28,6 @@
     <string name="action_save">Save</string>
     <string name="action_edit_password">Edit password</string>
     <string name="action_close_password_details">Close password details</string>
-    <string name="action_search_with_count">Search (%1$d)</string>
-    <string name="action_search_in_place_with_count">Search in %1$s (%2$d)</string>
     <string name="password_folder_attr_label">Name</string>
     <string name="custom_field_label">Label</string>
     <string name="password_attr_username">Username</string>
@@ -187,9 +185,9 @@
     <string name="action_restore">Restore</string>
     <string name="error_could_not_delete_password">Could not delete password</string>
     <string name="error_could_not_restore_password">Could not restore password</string>
-    <string name="based_on" translatable="false">Based on Nextcloud Passwords</string>
-    <string name="based_on_notice" translatable="false">This is a modified version of Nextcloud Passwords, Copyright (C) Hèctor Godoy. The changes are by shatheitguy. It is an independent app, not made or endorsed by the original author or by Nextcloud GmbH. It is free software under the GNU GPL v3 or later and comes with no warranty.</string>
-    <string name="license_gpl" translatable="false">GNU General Public License v3</string>
+    <string name="server_connected">Connected to your server</string>
+    <string name="server_not_connected">Not connected to your server. Tap to try again</string>
+    <string name="made_by" translatable="false">Made by shatheitguy</string>
     <string name="filter_all">All</string>
     <string name="action_filter_and_sort">Filter and sort</string>
     <string name="sort_by_name">Name</string>
@@ -229,6 +227,10 @@
     <string name="action_add_tags">Add Tags</string>
     <string name="action_edit_tags">Edit Tags</string>
     <string name="action_create_tag">Create Tag</string>
+    <string name="action_create_folder">Create Folder</string>
+    <string name="action_create_password">Create Password</string>
+    <string name="tag_created">Tag created. Add it to a password under Tags.</string>
+    <string name="error_tag_exists">You already have this tag</string>
     <string name="custom_field_type_file">File</string>
     <string name="password_attr_encryption">Encryption</string>
     <string name="encryption_client_side">Client Side</string>

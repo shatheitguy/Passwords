@@ -28,8 +28,6 @@
     <string name="action_save">Salpa</string>
     <string name="action_edit_password">Muokkaa salasanaa</string>
     <string name="action_close_password_details">Sulje salasanan yksityiskohdat</string>
-    <string name="action_search_with_count">Search %1$d</string>
-    <string name="action_search_in_place_with_count">Search %1$s (%2$d)</string>
     <string name="password_folder_attr_label">Otsikko</string>
     <string name="custom_field_label">Otsikko</string>
     <string name="password_attr_username">Käyttäjätunnus</string>

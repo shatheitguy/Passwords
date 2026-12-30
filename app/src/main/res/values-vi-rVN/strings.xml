@@ -28,7 +28,6 @@
     <string name="action_save">Lưu</string>
     <string name="action_edit_password">Chỉnh sửa mật khẩu</string>
     <string name="action_close_password_details">Đóng chi tiết mật khẩu</string>
-    <string name="action_search_in_place_with_count">Search trong %1$s (%2$d)</string>
     <string name="password_folder_attr_label">Nhãn</string>
     <string name="custom_field_label">Nhãn</string>
     <string name="password_attr_username">Tên người dùng</string>

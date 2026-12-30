@@ -29,8 +29,6 @@
     <string name="action_save">Salvesta</string>
     <string name="action_edit_password">Muuda parooli</string>
     <string name="action_close_password_details">Sulge parooli üksikasjad</string>
-    <string name="action_search_with_count">Otsing (%1$d)</string>
-    <string name="action_search_in_place_with_count">Otsing %1$s-is (%2$d)</string>
     <string name="password_folder_attr_label">Nimetus</string>
     <string name="custom_field_label">Nimetus</string>
     <string name="password_attr_username">Kasutajanimi</string>

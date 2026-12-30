@@ -102,6 +102,7 @@ fun NCPNavHost(
     val vaultLists by passwordsViewModel.vaultLists.collectAsState()
     val keychain by passwordsViewModel.csEv1Keychain.collectAsState()
     val isRefreshing by passwordsViewModel.isRefreshing.collectAsState()
+    val isConnected by passwordsViewModel.isConnected.collectAsState()
     val isUpdating by passwordsViewModel.isUpdating.collectAsState()
     val serverSettings by passwordsViewModel.serverSettings.collectAsState()
     val sessionOpen by passwordsViewModel.sessionOpen.collectAsState()
@@ -260,6 +261,7 @@ fun NCPNavHost(
                             else -> {
                                 PullToRefreshBody(
                                     isRefreshing = isRefreshing,
+                                    outcome = ShieldOutcome.of(isConnected),
                                     onRefresh = { passwordsViewModel.sync() },
                                 ) {
                                     if (filteredPasswordList.isEmpty()) {
@@ -305,6 +307,7 @@ fun NCPNavHost(
                             else -> {
                                 PullToRefreshBody(
                                     isRefreshing = isRefreshing,
+                                    outcome = ShieldOutcome.of(isConnected),
                                     onRefresh = { passwordsViewModel.sync() },
                                 ) {
                                     var hasNavigated by rememberSaveable { mutableStateOf(false) }
@@ -355,6 +358,7 @@ fun NCPNavHost(
                             else -> {
                                 PullToRefreshBody(
                                     isRefreshing = isRefreshing,
+                                    outcome = ShieldOutcome.of(isConnected),
                                     onRefresh = { passwordsViewModel.sync() },
                                 ) {
                                     if (filteredFavoritePasswords.isEmpty() && filteredFavoriteFolders.isEmpty()) {
@@ -403,6 +407,7 @@ fun NCPNavHost(
                             else -> {
                                 PullToRefreshBody(
                                     isRefreshing = isRefreshing,
+                                    outcome = ShieldOutcome.of(isConnected),
                                     onRefresh = { passwordsViewModel.sync() },
                                 ) {
                                     if (filteredFoldersParentFolder.isEmpty() && filteredPasswordsParentFolder.isEmpty()) {
@@ -442,6 +447,7 @@ fun NCPNavHost(
                             else -> {
                                 PullToRefreshBody(
                                     isRefreshing = isRefreshing,
+                                    outcome = ShieldOutcome.of(isConnected),
                                     onRefresh = { passwordsViewModel.sync() },
                                 ) {
                                     if (filteredOtpPasswords.isEmpty()) {
@@ -498,6 +504,7 @@ fun NCPNavHost(
                             else -> {
                                 PullToRefreshBody(
                                     isRefreshing = isRefreshing,
+                                    outcome = ShieldOutcome.of(isConnected),
                                     onRefresh = { passwordsViewModel.sync() },
                                 ) {
                                     if (filteredFoldersSelectedFolder.isEmpty() && filteredPasswordsSelectedFolder.isEmpty()) {
@@ -897,6 +904,7 @@ fun NCPNavHost(
                             else -> {
                                 PullToRefreshBody(
                                     isRefreshing = isRefreshing,
+                                    outcome = ShieldOutcome.of(isConnected),
                                     onRefresh = { passwordsViewModel.sync() },
                                 ) {
                                     if (trashedPasswordList.isEmpty()) {

@@ -171,7 +171,11 @@ val ColorScheme.groupedCard: Color
 
 /** Round buttons and the search field, which float above the content. */
 val ColorScheme.raisedControl: Color
-    get() = if (isLight()) surface else surfaceContainerHigh
+    get() = when {
+        isLight() -> surface
+        background == Color.Black -> Color(0xFF202021)
+        else -> surfaceContainerHigh
+    }
 
 val ColorScheme.favoriteColor: Color
     get() {

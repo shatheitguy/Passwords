@@ -29,8 +29,6 @@
     <string name="action_save">儲存</string>
     <string name="action_edit_password">編輯密碼</string>
     <string name="action_close_password_details">關閉密碼詳情</string>
-    <string name="action_search_with_count">搜尋(%1$d)</string>
-    <string name="action_search_in_place_with_count">在 %1$s 中搜尋 (%2$d)</string>
     <string name="password_folder_attr_label">標籤</string>
     <string name="custom_field_label">標籤</string>
     <string name="password_attr_username">使用者名稱</string>

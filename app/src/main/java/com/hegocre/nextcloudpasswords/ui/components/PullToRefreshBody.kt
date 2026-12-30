@@ -1,56 +1,78 @@
 package com.hegocre.nextcloudpasswords.ui.components
 
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.LoadingIndicator
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.material3.pulltorefresh.PullToRefreshDefaults
 import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import com.hegocre.nextcloudpasswords.ui.theme.raisedControl
+import kotlinx.coroutines.delay
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+/**
+ * Loads the [content] again when it is pulled down, and shows a [ShieldIndicator] above it meanwhile.
+ *
+ * @param outcome How it ended, for the moment after [isRefreshing].
+ */
 @Composable
 fun PullToRefreshBody(
     isRefreshing: Boolean,
+    outcome: ShieldOutcome = ShieldOutcome.Done,
     onRefresh: () -> Unit = {},
     content: @Composable () -> Unit = {}
 ) {
-    val pullRefreshState = rememberPullToRefreshState()
+    // Stays a moment longer than the loading takes, to show that the shield is closed
+    var isStaying by remember { mutableStateOf(false) }
+    LaunchedEffect(isRefreshing) {
+        if (isRefreshing) {
+            isStaying = true
+        } else if (isStaying) {
+            delay(CLOSED_SHIELD_MILLIS)
+            isStaying = false
+        }
+    }
+    val isShown = isRefreshing || isStaying
+    val state = rememberPullToRefreshState()
 
     PullToRefreshBox(
-        state = pullRefreshState,
+        isRefreshing = isShown,
         onRefresh = onRefresh,
-        isRefreshing = isRefreshing,
-        // The default loading indicator nearly fills its 48dp container, which looks heavy above
-        // a list, so a smaller one is placed in the 40dp container of the circular indicator
+        state = state,
         indicator = {
             PullToRefreshDefaults.IndicatorBox(
-                state = pullRefreshState,
-                isRefreshing = isRefreshing,
+                state = state,
+                isRefreshing = isShown,
                 modifier = Modifier.align(Alignment.TopCenter),
-                containerColor = PullToRefreshDefaults.loadingIndicatorContainerColor,
+                containerColor = MaterialTheme.colorScheme.raisedControl,
                 elevation = PullToRefreshDefaults.LoadingIndicatorElevation
             ) {
-                val indicatorModifier = Modifier.size(LoadingIndicatorSize)
-                val indicatorColor = PullToRefreshDefaults.loadingIndicatorColor
-                if (isRefreshing) {
-                    LoadingIndicator(modifier = indicatorModifier, color = indicatorColor)
-                } else {
-                    LoadingIndicator(
-                        progress = { pullRefreshState.distanceFraction },
-                        modifier = indicatorModifier,
-                        color = indicatorColor
+                Box(
+                    modifier = Modifier.fillMaxSize().border(RaisedControlBorder(), CircleShape),
+                    contentAlignment = Alignment.Center
+                ) {
+                    ShieldIndicator(
+                        modifier = Modifier.size(28.dp),
+                        outcome = if (isShown && !isRefreshing) outcome else null,
+                        progress = if (isShown) null else ({ state.distanceFraction })
                     )
                 }
             }
-        },
-        content = { content() }
-        //contentColor = MaterialTheme.colorScheme.primary,
-        //containerColor = MaterialTheme.colorScheme.surfaceColorAtElevation(4.dp)
-    )
+        }
+    ) {
+        content()
+    }
 }
 
-private val LoadingIndicatorSize = 26.dp
+private const val CLOSED_SHIELD_MILLIS = 650L

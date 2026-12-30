@@ -28,7 +28,6 @@
     <string name="action_save">שמור</string>
     <string name="action_edit_password">ערוך סיסמה</string>
     <string name="action_close_password_details">סגור פרטי הסיסמה</string>
-    <string name="action_search_in_place_with_count">Search ב-%1$s (%2$d)</string>
     <string name="password_folder_attr_label">תווית</string>
     <string name="custom_field_label">תווית</string>
     <string name="password_attr_username">שם משתמש</string>
