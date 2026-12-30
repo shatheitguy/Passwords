@@ -39,6 +39,7 @@ import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -92,7 +93,10 @@ fun MixedLazyColumn(
     getFaviconServiceRequest: ((String) -> Pair<String, Server>)? = null,
     folderPasswordCounts: Map<String, Int>? = null
 ) {
-    EntryLazyColumn(count = passwords.size + folders.size) {
+    EntryLazyColumn(
+        count = passwords.size + folders.size,
+        firstId = folders.firstOrNull()?.id ?: passwords.firstOrNull()?.id
+    ) {
         items(items = folders, key = { folder -> "folder_${folder.id}" }) { folder ->
             FolderRow(
                 folder = folder,
@@ -122,7 +126,7 @@ fun OTPLazyColumn(
     shouldShowIcon: Boolean = false,
     getFaviconServiceRequest: ((String) -> Pair<String, Server>)? = null,
 ) {
-    EntryLazyColumn(count = passwords.size) {
+    EntryLazyColumn(count = passwords.size, firstId = passwords.firstOrNull()?.id) {
         items(items = passwords, key = { password -> password.id }) { password ->
             PasswordOTPRow(
                 password = password,
@@ -136,8 +140,15 @@ fun OTPLazyColumn(
 }
 
 @Composable
-private fun EntryLazyColumn(count: Int, content: LazyListScope.() -> Unit) {
+private fun EntryLazyColumn(count: Int, firstId: String?, content: LazyListScope.() -> Unit) {
     val listState = rememberLazyListState()
+    // A list keeps its place when something is added above it, which would hide a new first entry
+    DisposableEffect(firstId) {
+        if (listState.firstVisibleItemIndex == 0 && listState.firstVisibleItemScrollOffset == 0) {
+            listState.requestScrollToItem(0)
+        }
+        onDispose { }
+    }
     val knobRatio = (10f / count).coerceIn(0f, 1f)
     LazyColumn(
         modifier = Modifier

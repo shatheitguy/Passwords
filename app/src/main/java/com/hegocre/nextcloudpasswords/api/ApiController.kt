@@ -81,8 +81,8 @@ class ApiController private constructor(context: Context) {
     val isConnected: StateFlow<Boolean?>
         get() = _isConnected.asStateFlow()
 
-    /** The phone has no network anymore, so there is no need to ask the server. */
-    fun onNetworkLost() {
+    /** The phone has no network anymore, or something is missing because the server did not answer. */
+    fun onConnectionLost() {
         if (localVault == null) _isConnected.value = false
     }
 

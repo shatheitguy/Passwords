@@ -2,3 +2,5 @@
 - A shield shows if your server is connected: green when it is, red when not
 - Create tags from the plus button
 - Simpler About page
+- If one answer of the server gets lost, the app asks again, so that a new entry is always in the list
+- A new first entry is no longer hidden above the list

@@ -26,8 +26,9 @@ class FolderController private constructor(context: Context) {
     /**
      * Sync the folders obtained from the [ApiController] with the cached ones.
      *
+     * @return Whether they could be obtained.
      */
-    suspend fun syncFolders() = syncMutex.withLock {
+    suspend fun syncFolders(): Boolean = syncMutex.withLock {
         withContext(Dispatchers.IO) {
             val result = apiController.listFolders()
             if (result is Result.Success) {
@@ -42,7 +43,8 @@ class FolderController private constructor(context: Context) {
                 for (id in savedFoldersSet) {
                     folderDatabase.folderDao.deleteFolder(id)
                 }
-            }
+                true
+            } else false
         }
     }
 

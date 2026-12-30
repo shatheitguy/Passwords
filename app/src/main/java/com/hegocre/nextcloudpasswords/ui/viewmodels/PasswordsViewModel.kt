@@ -34,11 +34,11 @@ import com.hegocre.nextcloudpasswords.preferences.PreferencesManager
 import com.hegocre.nextcloudpasswords.utils.crypto.ListDecryptionState
 import com.hegocre.nextcloudpasswords.utils.network.OkHttpRequest
 import com.hegocre.nextcloudpasswords.utils.network.extractDomain
+import com.hegocre.nextcloudpasswords.utils.common.completeAll
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
-import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -96,7 +96,7 @@ class PasswordsViewModel(application: Application) : AndroidViewModel(applicatio
 
     fun onNetworkChanged(hasNetwork: Boolean) {
         if (isLocal) return
-        if (!hasNetwork) return apiController.onNetworkLost()
+        if (!hasNetwork) return apiController.onConnectionLost()
         viewModelScope.launch {
             // A new network needs a moment until it can be used
             delay(NETWORK_START_MILLIS)
@@ -322,12 +322,13 @@ class PasswordsViewModel(application: Application) : AndroidViewModel(applicatio
             viewModelScope.launch {
                 _isRefreshing.emit(true)
                 try {
-                    coroutineScope {
-                        launch { PasswordController.getInstance(getApplication()).syncPasswords() }
-                        launch { FolderController.getInstance(getApplication()).syncFolders() }
-                        launch { TagController.getInstance(getApplication()).syncTags() }
-                    }
-                    makeCodesReadableOnIphone()
+                    val isComplete = isLocal || completeAll(
+                        { PasswordController.getInstance(getApplication()).syncPasswords() },
+                        { FolderController.getInstance(getApplication()).syncFolders() },
+                        { TagController.getInstance(getApplication()).syncTags() }
+                    )
+                    // Otherwise a new entry could be missing without any sign of it
+                    if (isComplete) makeCodesReadableOnIphone() else apiController.onConnectionLost()
                 } finally {
                     _isRefreshing.emit(false)
                 }

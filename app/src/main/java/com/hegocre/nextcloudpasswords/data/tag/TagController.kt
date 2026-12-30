@@ -18,10 +18,12 @@ class TagController private constructor(context: Context) {
     // One at a time: a slow sync that ends after a newer one would bring back what was changed since
     private val syncMutex = Mutex()
 
-    suspend fun syncTags() = syncMutex.withLock {
+    /** Returns whether the tags could be obtained. */
+    suspend fun syncTags(): Boolean = syncMutex.withLock {
         withContext(Dispatchers.IO) {
             val result = apiController.listTags()
             if (result is Result.Success) tagDao.replaceTags(result.data)
+            result is Result.Success
         }
     }
 

@@ -27,8 +27,9 @@ class PasswordController private constructor(context: Context) {
     /**
      * Sync the passwords obtained from the [ApiController] with the cached ones.
      *
+     * @return Whether they could be obtained.
      */
-    suspend fun syncPasswords() = syncMutex.withLock {
+    suspend fun syncPasswords(): Boolean = syncMutex.withLock {
         withContext(Dispatchers.IO) {
             val result = apiController.listPasswords()
             val trashedResult = apiController.listTrashedPasswords()
@@ -44,7 +45,8 @@ class PasswordController private constructor(context: Context) {
                 for (id in savedPasswords.keys) {
                     passwordDatabase.passwordDao.deletePassword(id)
                 }
-            }
+                true
+            } else false
         }
     }
 
